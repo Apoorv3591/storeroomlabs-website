@@ -1,0 +1,161 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="color-scheme" content="dark" />
+    <meta name="theme-color" content="#0a0a0c" />
+    <title>Storeroom Labs — small, careful apps for Shopify merchants</title>
+    <meta
+      name="description"
+      content="Storeroom Labs is a one-person studio building small companion apps for Shopify merchants who sell in more than one language. First app: Translation Guard."
+    />
+    <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@0;1&family=Inter+Tight:wght@300;400;500&family=IBM+Plex+Mono:wght@400;500&display=swap"
+      rel="stylesheet"
+    />
+  </head>
+  <body>
+    <canvas id="stage" aria-hidden="true"></canvas>
+    <div class="grain" aria-hidden="true"></div>
+
+    <header class="topbar">
+      <a class="wordmark" href="#overview">Storeroom <em>Labs</em></a>
+      <nav class="timeline" aria-label="Sections">
+        <div class="timeline__track"><div class="timeline__fill" id="timeline-fill"></div></div>
+        <ol class="timeline__marks">
+          <li><a href="#overview" data-mark="0"><span class="num">01</span><span class="lbl">Overview</span></a></li>
+          <li><a href="#build" data-mark="1"><span class="num">02</span><span class="lbl">What we build</span></a></li>
+          <li><a href="#translation-guard" data-mark="2"><span class="num">03</span><span class="lbl">Translation Guard</span></a></li>
+          <li><a href="#how" data-mark="3"><span class="num">04</span><span class="lbl">How we work</span></a></li>
+          <li><a href="#contact" data-mark="4"><span class="num">05</span><span class="lbl">Contact</span></a></li>
+        </ol>
+      </nav>
+      <a class="topbar__cta" href="mailto:apoorv@storeroomlabs.com">Say hello</a>
+    </header>
+
+    <main id="main">
+      <!-- 01 -->
+      <section class="section section--hero" id="overview" data-section="0">
+        <div class="section__inner">
+          <p class="meta reveal"><span class="meta__num">01</span> Overview</p>
+          <h1 class="display reveal">
+            Storeroom<br /><em>Labs</em>
+          </h1>
+          <p class="lede reveal">
+            Small, careful apps for Shopify merchants who sell in more than one language.
+          </p>
+          <p class="meta meta--muted reveal hero__hint">Scroll <span class="arrow">&darr;</span></p>
+        </div>
+      </section>
+
+      <!-- 02 -->
+      <section class="section section--build" id="build" data-section="1">
+        <div class="section__inner">
+          <p class="meta reveal"><span class="meta__num">02</span> What we build</p>
+          <h2 class="headline reveal">
+            Companion tools that sit <em>beside</em> Shopify, not on top of it.
+          </h2>
+          <ul class="cards">
+            <li class="card reveal">
+              <span class="card__num">i</span>
+              <h3>Snapshot &amp; diff</h3>
+              <p>Capture every translated field at a point in time. See exactly what changed, where, and when.</p>
+            </li>
+            <li class="card reveal">
+              <span class="card__num">ii</span>
+              <h3>Lock &amp; restore</h3>
+              <p>Freeze translations you have already proofed. If an auto-sync overwrites them, put them back in one click.</p>
+            </li>
+            <li class="card reveal">
+              <span class="card__num">iii</span>
+              <h3>Glossary guard</h3>
+              <p>Brand names, SKUs and product lines that must never be translated. Flagged before a customer sees them.</p>
+            </li>
+          </ul>
+        </div>
+      </section>
+
+      <!-- 03 -->
+      <section class="section section--product" id="translation-guard" data-section="2">
+        <div class="section__inner">
+          <p class="meta reveal"><span class="meta__num">03</span> Translation Guard</p>
+          <h2 class="headline reveal">
+            Your store in <em>every</em> language, kept the way you left it.
+          </h2>
+          <p class="body reveal">
+            Translation Guard snapshots, diffs, locks and restores the translations made by Shopify
+            Translate &amp; Adapt, and keeps a glossary of terms that must never be translated. It runs
+            alongside Shopify's own tools, so there is nothing to migrate and nothing to learn twice.
+          </p>
+          <p class="pricing reveal">
+            <span class="pricing__free">Free</span> for one language
+            <span class="pricing__sep" aria-hidden="true">/</span>
+            <span class="pricing__paid">$9.99</span><span class="pricing__per">/month</span> for all languages
+          </p>
+          <div class="reveal">
+            <a class="button" href="mailto:apoorv@storeroomlabs.com?subject=Translation%20Guard%20early%20access">
+              <span>Join the early-access list</span>
+              <span class="button__arrow" aria-hidden="true">&rarr;</span>
+            </a>
+          </div>
+        </div>
+      </section>
+
+      <!-- 04 -->
+      <section class="section section--how" id="how" data-section="3">
+        <div class="section__inner">
+          <p class="meta reveal"><span class="meta__num">04</span> How we work</p>
+          <h2 class="headline reveal">Three <em>principles</em>, kept short.</h2>
+          <ol class="principles">
+            <li class="principle reveal">
+              <span class="principle__num">01</span>
+              <div>
+                <h3>Ship small</h3>
+                <p>One job per app, done properly. No dashboards you will never open.</p>
+              </div>
+            </li>
+            <li class="principle reveal">
+              <span class="principle__num">02</span>
+              <div>
+                <h3>No per-word fees</h3>
+                <p>A flat monthly price. The bill does not grow because your catalogue did.</p>
+              </div>
+            </li>
+            <li class="principle reveal">
+              <span class="principle__num">03</span>
+              <div>
+                <h3>Works alongside Shopify's own tools</h3>
+                <p>We build around Translate &amp; Adapt and the Admin API rather than replacing them.</p>
+              </div>
+            </li>
+          </ol>
+        </div>
+      </section>
+
+      <!-- 05 -->
+      <section class="section section--contact" id="contact" data-section="4">
+        <div class="section__inner">
+          <p class="meta reveal"><span class="meta__num">05</span> Contact</p>
+          <h2 class="headline reveal">Selling in more than one language? <em>Write to us.</em></h2>
+          <a class="contact-link reveal" href="mailto:apoorv@storeroomlabs.com">apoorv@storeroomlabs.com</a>
+          <p class="body body--small reveal">
+            Storeroom Labs is run by Apoorv Singh. Replies come from a person, usually within a day.
+          </p>
+        </div>
+        <footer class="footer">
+          <span>&copy; 2026 Storeroom Labs</span>
+          <span class="footer__sep" aria-hidden="true">&middot;</span>
+          <span>storeroomlabs.com</span>
+          <span class="footer__sep" aria-hidden="true">&middot;</span>
+          <span>No analytics, no trackers.</span>
+        </footer>
+      </section>
+    </main>
+
+    <script type="module" src="/src/main.ts"></script>
+  </body>
+</html>
