@@ -1,34 +1,29 @@
 # Storeroom Labs — site
 
 Scroll-driven marketing site for [storeroomlabs.com](https://storeroomlabs.com): a one-person
-studio of small, careful apps for Shopify merchants. The site is a storeroom with several worlds:
-a hub with four bays, and one world open behind bay 01.
+studio of small, careful apps for Shopify merchants. The site is a day-lit storeroom with four
+bays. Scrolling carries the visitor through bay 01 into World 01 (Translation Guard) and back out
+past the three sealed bays. Nothing needs a click.
 
-## Structure: a hub with doors, scroll inside a world
+## Structure: one continuous scroll
 
-| Route | View | Stops |
+| # | Stop (`id`) | What the camera does |
 | --- | --- | --- |
-| `#/` (or no hash) | **Hub**: a dark loading-dock antechamber at the near end of the archive aisle | 01 Storeroom · 02 Worlds · 03 How we work · 04 Contact |
-| `#/translation-guard` | **World 01**: the night archive aisle (Translation Guard) | 01 Translation Guard · 02 Stations · 03 The lock · 04 Level clear |
+| 1 | Storeroom (`#storeroom`) | At the room entrance, facing the four bays. Wordmark, lede, three facts, "Scroll to enter World 01". |
+| 2 | Threshold (`#threshold`) | Walks to bay 01 and under its lintel ("01 · TRANSLATION GUARD · OPEN"). The bay list lives here. An "Entering World 01" banner fades in and out as the lintel passes overhead. |
+| 3 | World 01 (`#translation-guard`) | Down the archive aisle. Headline, body, pricing, early-access link. |
+| 4-6 | Stations 1/3, 2/3, 3/3 (`#station-1`..`#station-3`, inside `#stations`) | One hold per instrument panel (real DOM projected onto 3D faces). A station's row gets a cleared tick once the camera leaves it. |
+| 7 | The lock (`#lock`) | The signature move: auto-sync re-etches the French plate wrong, clamp and padlock drop, the proofed text sweeps back. |
+| 8 | Level clear (`#level-clear`) | "World 01 cleared · three stations, one lock". The camera turns, walks back out through the doorway (the lintel now reads CLEARED) and turns towards the shutters. |
+| 9-11 | Sealed bays (`#bay-02`, `#bay-03`, `#bay-04`) | One short stop per shutter: it rattles and its lamp warms up as you arrive (scroll-driven). Paper plate: "World 0N · in development", the hint, "Sealed until it works. Ask about it →". |
+| 12 | How we work (`#how`) | The notice board. |
+| 13 | Contact (`#contact`) | The desk by the door. |
 
-- **Hub.** The camera walks in from the entrance toward the far wall, where four bays stand under a
-  hanging "Storeroom Labs" sign. Bay 01 is an open doorway onto the lit aisle. Bays 02-04 are steel
-  roller shutters, down, stencilled 02/03/04, each with a brass plate carrying only a category hint
-  and "in development". How we work turns the camera to a notice board; Contact turns it to a small
-  desk by the entrance door.
-- **Entering a world.** Clicking bay 01 (the doorway in 3D, or its row in the Worlds list) flies the
-  camera through the doorway into the aisle, then the page switches to the world's sections with
-  scroll at the top. "Back to the storeroom" (top bar, and on Level clear) flies back out and lands
-  on the Worlds stop. Back/forward work. Loading `#/translation-guard` directly lands inside the
-  world with no flight.
-- **Sealed bays.** Clicking a shutter (3D or list row) dollies to it, the shutter rattles, its lamp
-  warms and a plate reads "World 0N · in development", the hint, and "Sealed until it works. Ask
-  about it →" (to Contact). Esc, Close, or scrolling returns to the Worlds stop. "Next bay: 02" on
-  World 01's Level clear goes back to the hub and opens shutter 02.
-- **World 01.** Stations are the three instrument panels (two interactive isometric figures and a
-  glossary table), real DOM projected onto 3D faces, framed one by one (Station 1/3, 2/3, 3/3 in
-  the top bar). The lock is the signature move: an auto-sync re-etches the French plate wrong, a
-  clamp and padlock drop, the proofed text sweeps back.
+- `#/translation-guard` is kept as an alias for `#translation-guard`, so old links still land in World 01.
+- Every link and click only scrolls: the bay list, the 3D doorway and shutters, the timeline.
+- The top bar shows five groups (Storeroom · World 01 · Sealed bays · How we work · Contact) over
+  a strip of 13 pips, one per stop, filled as you go. Every pip is a link, so Tab through the
+  timeline reaches every stop. A HUD chip reads "World 01 · Station 2/3", "Bay 03 · sealed" and so on.
 
 Stack: Vite 8 + vanilla JavaScript, [three](https://threejs.org) (procedural geometry and canvas
 textures only, no downloaded models), [gsap](https://gsap.com) + ScrollTrigger (free tier),
@@ -43,21 +38,29 @@ npm run build      # writes a static site to dist/
 npm run preview    # serves dist/ locally
 ```
 
-`?quality=high` (in the query or after the hash, e.g. `#/translation-guard?quality=high`) skips the
-adaptive quality guard, which drops shadows and pixel ratio when the first two seconds average over
-20 ms a frame.
+`?quality=high` skips the adaptive quality guard, which drops the shadow and pixel ratio when the
+first two seconds average over 20 ms a frame.
+
+## Palette (daylight)
+
+Page tokens in `src/style.css`: paper `#f6f1e8`, paper-2 `#ebe3d5`, ink `#1d1a17`, ink-muted
+`#6b625a`, line `rgba(29,26,23,.14)`, accent `#b8651a` (large emphasis, active marks, locked
+state), accent-ink `#9a5412` (the same amber for small text, 5.4:1 on paper), brass `#d8a24a`
+(3D trim only). The 3D room: plaster walls, pale oak floor, grey-green steel shelves, warm-grey
+shutters, brass plates. The slate language plates are the one dark element.
 
 ## Where to change things
 
 | What | Where |
 | --- | --- |
-| All page copy (both views, bay list, sealed plate, Level clear) | `index.html` |
-| Colours, type scale, spacing, grain, responsive rules | `src/style.css` (CSS variables at the top) |
-| Plate strings, sample rows, bay hints, sign, board and desk card text (`CONTENT`) | `src/main.js`, top |
-| Routing, sealed-bay open/close (works without WebGL) | `src/main.js`, "VIEWS + ROUTER" |
-| The aisle: shelves, plates, hero plate, lock, panels | `src/main.js`, `start()` up to "THE HUB" |
-| The hub: far wall, bays, shutters, sign, board, desk, hub lights | `src/main.js`, "THE HUB" |
-| Camera shots for both views, flights, sealed-bay dolly | `src/main.js`, `SHOTS`, `build()`, `app.transition` |
+| All page copy (stops, bay list, sealed plates, Level clear, prompts) | `index.html` |
+| Colours, type scale, stop heights, grain, responsive rules | `src/style.css` (tokens at the top) |
+| Plate strings, sample rows, bay hints, lintel, sign, board and desk card text (`CONTENT`) | `src/main.js`, top |
+| The aisle: shelves, plates, hero plate, lock, panels, lights | `src/main.js`, `start()` up to "THE STOREROOM" |
+| The storeroom: far wall, bays, lintel sign, shutters, sign, board, desk | `src/main.js`, "THE STOREROOM" |
+| Camera shots and the scroll keys | `src/main.js`, `SHOTS` and `build()` |
+| Timeline pips, HUD, cleared ticks, banner | `src/main.js`, `updateProgress()` |
+| Shutter rattle, lamp warm-up, lintel CLEARED | `src/main.js`, `updateSealed()` |
 | The two isometric figures and the glossary table | `index.html` (`data-fig`) + `initFigures` in `src/main.js` |
 | Favicon | `public/favicon.svg` |
 
@@ -66,20 +69,20 @@ The product titles on the plates ("Linen Shirt" in twelve languages) and the row
 
 ## Behaviour notes
 
-- Inside a view, everything is a function of scroll, so it plays backwards on scroll-up.
-- `prefers-reduced-motion`: hard cuts between views and to shutters, static camera stops, no smooth
-  scroll; figures and plates still work.
-- No WebGL, or a load slower than 8 s: both views fall back to plain stacked sections with ordinary
-  links between them (`#/`, `#/translation-guard`), and the sealed plate opens inline under the list.
-- Keyboard: Tab through the bay list (it brings the camera to the bays), Enter opens, Esc closes a
-  sealed plate. Every door and shutter has a real focusable element; 3D hit-testing is extra.
-- Budget: 6 lights (aisle key spot, bay wash, far-door point, hemisphere, hub key spot, one
-  practical lamp that moves between bay 01, the board, the desk and a knocked shutter), one shadow
-  caster at a time (the aisle spot in the world, the hub spot in the hub), about 38k triangles,
-  pixel ratio capped at 1.5. The page reports `data-tris` and `data-lights` on `<html>`.
+- Everything is a function of scroll (camera, lock, rattles, lamps, banner, ticks), so it all
+  plays backwards on scroll-up.
+- `prefers-reduced-motion`: static framing per stop, no smooth scroll, no banner, no rattle; the
+  lock jumps between its before and after states; figures and plates still work.
+- No WebGL, or a load slower than 8 s: plain stacked sections on paper with ordinary anchor links.
+- Keyboard: Tab through the timeline pips reaches every stop; tabbing into a stop's content
+  (bay list, sealed plate link, a panel key) scrolls the camera there.
+- Budget: 4 lights (hemisphere, one directional sun as the only shadow caster, a soft key on the
+  hero plate, one practical lamp that moves to whichever shutter is warming), about 38k triangles,
+  pixel ratio capped at 1.5. The sun follows the camera's focus so one 2048 px shadow map covers
+  every stop. The page reports `data-tris` and `data-lights` on `<html>`.
 
 ## Deploy
 
 Push to `main`. `.github/workflows/pages.yml` builds with Node 22 and publishes `dist/` to GitHub
-Pages; `public/CNAME` keeps the custom domain. This v3 lives on the `hub-worlds` branch until it is
+Pages; `public/CNAME` keeps the custom domain. This v4 lives on the `hub-worlds` branch until it is
 merged.

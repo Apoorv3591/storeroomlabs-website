@@ -1,10 +1,10 @@
 <!doctype html>
-<html lang="en" data-view="hub">
+<html lang="en">
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <meta name="color-scheme" content="dark" />
-    <meta name="theme-color" content="#0a0908" />
+    <meta name="color-scheme" content="light" />
+    <meta name="theme-color" content="#f6f1e8" />
     <title>Storeroom Labs — small, careful apps for Shopify merchants</title>
     <meta
       name="description"
@@ -25,300 +25,328 @@
     <div class="grain" aria-hidden="true"></div>
 
     <header class="topbar">
-      <a class="wordmark" href="#/">Storeroom <em>Labs</em></a>
-      <nav class="timeline" aria-label="Sections">
-        <div class="timeline__track"><div class="timeline__fill" id="timeline-fill"></div></div>
-        <ol class="timeline__marks" data-for="hub">
-          <li><a href="#storeroom" data-mark="0"><span class="num">01</span><span class="lbl">Storeroom</span></a></li>
-          <li><a href="#worlds" data-mark="1"><span class="num">02</span><span class="lbl">Worlds</span></a></li>
-          <li><a href="#how" data-mark="2"><span class="num">03</span><span class="lbl">How we work</span></a></li>
-          <li><a href="#contact" data-mark="3"><span class="num">04</span><span class="lbl">Contact</span></a></li>
+      <a class="wordmark" href="#storeroom">Storeroom <em>Labs</em></a>
+      <nav class="timeline" aria-label="Progress through the storeroom">
+        <ol class="timeline__marks">
+          <li><a href="#storeroom" data-group="0">Storeroom</a></li>
+          <li><a href="#translation-guard" data-group="1">World 01</a></li>
+          <li><a href="#bay-02" data-group="2">Sealed bays</a></li>
+          <li><a href="#how" data-group="3">How we work</a></li>
+          <li><a href="#contact" data-group="4">Contact</a></li>
         </ol>
-        <ol class="timeline__marks" data-for="world" hidden>
-          <li><a href="#tg-world" data-mark="0"><span class="num">01</span><span class="lbl">Translation Guard</span></a></li>
-          <li><a href="#tg-stations" data-mark="1"><span class="num">02</span><span class="lbl" data-station-label>Stations</span></a></li>
-          <li><a href="#tg-lock" data-mark="2"><span class="num">03</span><span class="lbl">The lock</span></a></li>
-          <li><a href="#tg-clear" data-mark="3"><span class="num">04</span><span class="lbl">Level clear</span></a></li>
+        <ol class="timeline__pips">
+          <li class="timeline__track" aria-hidden="true"><span class="timeline__fill" id="timeline-fill"></span></li>
+          <li><a href="#storeroom" data-pip="0" aria-label="Stop 1: Storeroom" title="Storeroom"></a></li>
+          <li><a href="#threshold" data-pip="1" aria-label="Stop 2: Threshold, bay 01" title="Threshold"></a></li>
+          <li><a href="#translation-guard" data-pip="2" aria-label="Stop 3: World 01, Translation Guard" title="World 01"></a></li>
+          <li><a href="#station-1" data-pip="3" aria-label="Stop 4: Station 1 of 3, Snapshot and diff" title="Station 1/3"></a></li>
+          <li><a href="#station-2" data-pip="4" aria-label="Stop 5: Station 2 of 3, Lock and restore" title="Station 2/3"></a></li>
+          <li><a href="#station-3" data-pip="5" aria-label="Stop 6: Station 3 of 3, Glossary guard" title="Station 3/3"></a></li>
+          <li><a href="#lock" data-pip="6" aria-label="Stop 7: The lock" title="The lock"></a></li>
+          <li><a href="#level-clear" data-pip="7" aria-label="Stop 8: Level clear" title="Level clear"></a></li>
+          <li><a href="#bay-02" data-pip="8" aria-label="Stop 9: Bay 02, sealed" title="Bay 02"></a></li>
+          <li><a href="#bay-03" data-pip="9" aria-label="Stop 10: Bay 03, sealed" title="Bay 03"></a></li>
+          <li><a href="#bay-04" data-pip="10" aria-label="Stop 11: Bay 04, sealed" title="Bay 04"></a></li>
+          <li><a href="#how" data-pip="11" aria-label="Stop 12: How we work" title="How we work"></a></li>
+          <li><a href="#contact" data-pip="12" aria-label="Stop 13: Contact" title="Contact"></a></li>
         </ol>
       </nav>
-      <a class="topbar__back" href="#/" hidden><span aria-hidden="true">&larr;</span> Back to the storeroom</a>
+      <p class="hud" id="hud" hidden></p>
       <a class="topbar__cta" href="mailto:apoorv@storeroomlabs.com">Say hello</a>
     </header>
 
     <main id="main">
-      <!-- ================================================================ HUB: the storeroom -->
-      <div class="view view--hub" data-view="hub" id="view-hub">
-        <!-- 01 -->
-        <section class="stop stop--hero" id="storeroom" data-stop="0">
-          <div class="stop__inner">
-            <div class="stop__text">
-              <p class="meta"><span class="meta__num">01</span> Storeroom</p>
-              <h1 class="display">Storeroom<br /><em>Labs</em></h1>
-              <p class="lede">A studio of small, careful apps for Shopify merchants. Each one does one job properly.</p>
-              <p class="meta meta--muted hint">Scroll <span class="arrow" aria-hidden="true">&darr;</span></p>
-            </div>
-            <dl class="facts" aria-label="Storeroom Labs at a glance">
-              <div class="facts__cell"><dt>Studio</dt><dd>A one-person studio, run by Apoorv&nbsp;Singh.</dd></div>
-              <div class="facts__cell"><dt>Worlds</dt><dd>One open, three in development.</dd></div>
-              <div class="facts__cell"><dt>Pricing</dt><dd>Flat monthly prices. No per-word fees.</dd></div>
-            </dl>
+      <!-- 1. the storeroom -->
+      <section class="stop stop--hero" id="storeroom" data-pip="0">
+        <div class="stop__inner">
+          <div class="stop__text">
+            <p class="meta">Storeroom</p>
+            <h1 class="display">Storeroom<br /><em>Labs</em></h1>
+            <p class="lede">A studio of small, careful apps for Shopify merchants. Each one does one job properly.</p>
+            <p class="prompt">Scroll to enter World 01 <span class="arrow" aria-hidden="true">&darr;</span></p>
           </div>
-        </section>
-
-        <!-- 02 -->
-        <section class="stop stop--worlds" id="worlds" data-stop="1">
-          <div class="stop__inner">
-            <div class="stop__text">
-              <p class="meta"><span class="meta__num">02</span> Worlds</p>
-              <h2 class="headline">Companion tools that sit <em>beside</em> Shopify, not on top of it.</h2>
-              <ol class="bays" aria-label="The four bays of the storeroom">
-                <li>
-                  <a class="bayrow bayrow--open" href="#/translation-guard" data-bay="0">
-                    <span class="bayrow__num">01</span>
-                    <span class="bayrow__body">
-                      <span class="bayrow__name">Translation Guard</span>
-                      <span class="bayrow__state">World 01 &middot; open</span>
-                    </span>
-                    <span class="bayrow__go" aria-hidden="true">Enter &rarr;</span>
-                  </a>
-                </li>
-                <li>
-                  <button class="bayrow" type="button" data-bay="1" aria-controls="sealed" aria-expanded="false">
-                    <span class="bayrow__num">02</span>
-                    <span class="bayrow__body">
-                      <span class="bayrow__name">wholesale invoices</span>
-                      <span class="bayrow__state">World 02 &middot; in development</span>
-                    </span>
-                    <span class="bayrow__go" aria-hidden="true">Sealed</span>
-                  </button>
-                </li>
-                <li>
-                  <button class="bayrow" type="button" data-bay="2" aria-controls="sealed" aria-expanded="false">
-                    <span class="bayrow__num">03</span>
-                    <span class="bayrow__body">
-                      <span class="bayrow__name">returns evidence</span>
-                      <span class="bayrow__state">World 03 &middot; in development</span>
-                    </span>
-                    <span class="bayrow__go" aria-hidden="true">Sealed</span>
-                  </button>
-                </li>
-                <li>
-                  <button class="bayrow" type="button" data-bay="3" aria-controls="sealed" aria-expanded="false">
-                    <span class="bayrow__num">04</span>
-                    <span class="bayrow__body">
-                      <span class="bayrow__name">multi-store sync</span>
-                      <span class="bayrow__state">World 04 &middot; in development</span>
-                    </span>
-                    <span class="bayrow__go" aria-hidden="true">Sealed</span>
-                  </button>
-                </li>
-              </ol>
-            </div>
-          </div>
-        </section>
-
-        <!-- 03 -->
-        <section class="stop stop--how" id="how" data-stop="2">
-          <div class="stop__inner">
-            <div class="stop__text">
-              <p class="meta"><span class="meta__num">03</span> How we work</p>
-              <h2 class="headline">Three <em>principles</em>, kept short.</h2>
-              <ol class="principles">
-                <li class="principle">
-                  <span class="principle__num">01</span>
-                  <div>
-                    <h3>Ship small</h3>
-                    <p>One job per app, done properly. No dashboards you will never open.</p>
-                  </div>
-                </li>
-                <li class="principle">
-                  <span class="principle__num">02</span>
-                  <div>
-                    <h3>No per-word fees</h3>
-                    <p>A flat monthly price. The bill does not grow because your catalogue did.</p>
-                  </div>
-                </li>
-                <li class="principle">
-                  <span class="principle__num">03</span>
-                  <div>
-                    <h3>Works alongside Shopify's own tools</h3>
-                    <p>We build around Shopify's own tools and the Admin API rather than replacing them.</p>
-                  </div>
-                </li>
-              </ol>
-            </div>
-          </div>
-        </section>
-
-        <!-- 04 -->
-        <section class="stop stop--contact" id="contact" data-stop="3">
-          <div class="stop__inner">
-            <div class="stop__text">
-              <p class="meta"><span class="meta__num">04</span> Contact</p>
-              <h2 class="headline">Something in your store that needs guarding? <em>Write to us.</em></h2>
-              <p class="body"><a class="inline-link" href="mailto:apoorv@storeroomlabs.com">apoorv@storeroomlabs.com</a></p>
-              <p class="body body--small">
-                Storeroom Labs is run by Apoorv Singh. Replies come from a person, usually within a day.
-              </p>
-            </div>
-            <footer class="footer">
-              <span>&copy; 2026 Storeroom Labs</span>
-              <span class="footer__sep" aria-hidden="true">&middot;</span>
-              <span>storeroomlabs.com</span>
-              <span class="footer__sep" aria-hidden="true">&middot;</span>
-              <span>No analytics, no trackers.</span>
-            </footer>
-          </div>
-        </section>
-
-        <!-- the plate a sealed shutter shows when you knock on it -->
-        <div class="sealed" id="sealed" role="region" aria-labelledby="sealed-title" hidden>
-          <p class="sealed__num" id="sealed-title">World 02 &middot; in development</p>
-          <p class="sealed__hint" data-sealed-hint>wholesale invoices</p>
-          <a class="sealed__ask" href="#contact">Sealed until it works. Ask about it <span aria-hidden="true">&rarr;</span></a>
-          <button class="sealed__close" type="button">Close <span class="sealed__key" aria-hidden="true">Esc</span></button>
+          <dl class="facts" aria-label="Storeroom Labs at a glance">
+            <div class="facts__cell"><dt>Studio</dt><dd>A one-person studio, run by Apoorv&nbsp;Singh.</dd></div>
+            <div class="facts__cell"><dt>Worlds</dt><dd>One open, three in development.</dd></div>
+            <div class="facts__cell"><dt>Pricing</dt><dd>Flat monthly prices. No per-word fees.</dd></div>
+          </dl>
         </div>
-      </div>
+      </section>
 
-      <!-- ================================================================ WORLD 01: Translation Guard -->
-      <div class="view view--world" data-view="world" id="view-world" hidden>
-        <!-- 01 -->
-        <section class="stop stop--tg" id="tg-world" data-stop="0">
-          <div class="stop__inner">
-            <div class="stop__text">
-              <p class="meta"><span class="meta__num">01</span> Translation Guard <span class="meta__state">World 01 &middot; open</span></p>
-              <h1 class="headline headline--lead">Your store in <em>every</em> language, kept the way you left it.</h1>
-              <p class="body">
-                Translation Guard snapshots, diffs, locks and restores the translations made by Shopify
-                Translate &amp; Adapt, and keeps a glossary of terms that must never be translated. It runs
-                alongside Shopify's own tools, so there is nothing to migrate and nothing to learn twice.
-              </p>
-              <p class="pricing">
-                <span class="pricing__free">Free</span> for one language
-                <span class="pricing__sep" aria-hidden="true">/</span>
-                <span class="pricing__paid">$9.99</span> per month for all languages
-              </p>
-              <p class="body body--small">
-                <a class="textlink" href="mailto:apoorv@storeroomlabs.com?subject=Translation%20Guard%20early%20access">Join the early-access list <span aria-hidden="true">&rarr;</span></a>
-              </p>
-              <p class="meta meta--muted hint">Scroll <span class="arrow" aria-hidden="true">&darr;</span></p>
+      <!-- 2. the threshold: the walk to bay 01 -->
+      <section class="stop stop--threshold" id="threshold" data-pip="1">
+        <div class="stop__inner">
+          <div class="stop__text">
+            <p class="meta">Bay 01 <span class="meta__state">Threshold</span></p>
+            <h2 class="headline">Four bays. <em>One</em> is open.</h2>
+            <ol class="bays" aria-label="The four bays of the storeroom">
+              <li>
+                <a class="bayrow bayrow--open" href="#translation-guard" data-bay="0">
+                  <span class="bayrow__num">01</span>
+                  <span class="bayrow__body">
+                    <span class="bayrow__name">Translation Guard</span>
+                    <span class="bayrow__state">World 01 &middot; open</span>
+                  </span>
+                  <span class="bayrow__go" aria-hidden="true">Ahead</span>
+                </a>
+              </li>
+              <li>
+                <a class="bayrow" href="#bay-02" data-bay="1">
+                  <span class="bayrow__num">02</span>
+                  <span class="bayrow__body">
+                    <span class="bayrow__name">wholesale invoices</span>
+                    <span class="bayrow__state">World 02 &middot; in development</span>
+                  </span>
+                  <span class="bayrow__go" aria-hidden="true">Sealed</span>
+                </a>
+              </li>
+              <li>
+                <a class="bayrow" href="#bay-03" data-bay="2">
+                  <span class="bayrow__num">03</span>
+                  <span class="bayrow__body">
+                    <span class="bayrow__name">returns evidence</span>
+                    <span class="bayrow__state">World 03 &middot; in development</span>
+                  </span>
+                  <span class="bayrow__go" aria-hidden="true">Sealed</span>
+                </a>
+              </li>
+              <li>
+                <a class="bayrow" href="#bay-04" data-bay="3">
+                  <span class="bayrow__num">04</span>
+                  <span class="bayrow__body">
+                    <span class="bayrow__name">multi-store sync</span>
+                    <span class="bayrow__state">World 04 &middot; in development</span>
+                  </span>
+                  <span class="bayrow__go" aria-hidden="true">Sealed</span>
+                </a>
+              </li>
+            </ol>
+            <p class="prompt">Keep scrolling to walk through bay 01 <span class="arrow" aria-hidden="true">&darr;</span></p>
+          </div>
+        </div>
+      </section>
+
+      <!-- 3. World 01 -->
+      <section class="stop stop--tg" id="translation-guard" data-pip="2">
+        <div class="stop__inner">
+          <div class="stop__text">
+            <p class="meta">World 01 <span class="meta__state">Translation Guard &middot; open</span></p>
+            <h2 class="headline headline--lead">Your store in <em>every</em> language, kept the way you left it.</h2>
+            <p class="body">
+              Translation Guard snapshots, diffs, locks and restores the translations made by Shopify
+              Translate &amp; Adapt, and keeps a glossary of terms that must never be translated. It runs
+              alongside Shopify's own tools, so there is nothing to migrate and nothing to learn twice.
+            </p>
+            <p class="pricing">
+              <span class="pricing__free">Free</span> for one language
+              <span class="pricing__sep" aria-hidden="true">/</span>
+              <span class="pricing__paid">$9.99</span> per month for all languages
+            </p>
+            <p class="body body--small">
+              <a class="textlink" href="mailto:apoorv@storeroomlabs.com?subject=Translation%20Guard%20early%20access">Join the early-access list <span aria-hidden="true">&rarr;</span></a>
+            </p>
+            <p class="prompt">Scroll to the first station <span class="arrow" aria-hidden="true">&darr;</span></p>
+          </div>
+        </div>
+      </section>
+
+      <!-- 4. stations 1/3, 2/3, 3/3 -->
+      <section class="stop stop--stations" id="stations" data-pip="3">
+        <div class="stop__inner">
+          <div class="stop__text">
+            <p class="meta">World 01 <span class="meta__state" data-station>Station 1/3</span></p>
+            <h2 class="headline">Three stations, one job <em>each</em>.</h2>
+            <ol class="cards">
+              <li class="card is-active" data-card="0" id="station-1">
+                <span class="card__num">i</span>
+                <div>
+                  <h3>Snapshot &amp; diff <span class="card__tick"><span class="vh">, cleared</span></span></h3>
+                  <p>Capture every translated field at a point in time. See exactly what changed, where, and when.</p>
+                </div>
+              </li>
+              <li class="card" data-card="1" id="station-2">
+                <span class="card__num">ii</span>
+                <div>
+                  <h3>Lock &amp; restore <span class="card__tick"><span class="vh">, cleared</span></span></h3>
+                  <p>Freeze translations you have already proofed. If an auto-sync overwrites them, put them back in one click.</p>
+                </div>
+              </li>
+              <li class="card" data-card="2" id="station-3">
+                <span class="card__num">iii</span>
+                <div>
+                  <h3>Glossary guard <span class="card__tick"><span class="vh">, cleared</span></span></h3>
+                  <p>Brand names, SKUs and product lines that must never be translated. Flagged before a customer sees them.</p>
+                </div>
+              </li>
+            </ol>
+          </div>
+        </div>
+
+        <!-- three instrument panels, mounted in a shelf bay of the aisle -->
+        <div class="bay" id="bay">
+          <figure class="panel" data-panel="0" id="fig-snap">
+            <div class="panel__caps panel__caps--top" aria-hidden="true"><span>Station 1/3</span><span>Snapshot &amp; diff</span></div>
+            <div class="panel__body">
+              <svg class="iso" data-fig="snap" role="group" aria-label="Station 1 of 3, an isometric drawing of a snapshot recorder: a screen, a Snapshot key and a growing stack of snapshot sheets. Press the Snapshot key to record a snapshot and see the difference from the one before."></svg>
+            </div>
+            <figcaption class="panel__caps panel__caps--bottom"><span>Press Snapshot &middot; sample data</span><span class="readout" aria-live="polite" data-readout="snap">1 snapshot &middot; no changes</span></figcaption>
+          </figure>
+
+          <figure class="panel" data-panel="1" id="fig-lock">
+            <div class="panel__caps panel__caps--top" aria-hidden="true"><span>Station 2/3</span><span>Lock &amp; restore</span></div>
+            <div class="panel__body">
+              <svg class="iso" data-fig="lock" role="group" aria-label="Station 2 of 3, an isometric drawing of a lock and restore console: a screen showing a French product title and three keys, Lock, Auto-sync and Restore. Lock the proofed title, run an auto-sync that overwrites it, then restore it."></svg>
+            </div>
+            <figcaption class="panel__caps panel__caps--bottom"><span>Lock, sync, restore &middot; sample data</span><span class="readout" aria-live="polite" data-readout="lock">unlocked &middot; original</span></figcaption>
+          </figure>
+
+          <figure class="panel panel--table" data-panel="2" id="fig-glossary">
+            <div class="panel__caps panel__caps--top" aria-hidden="true"><span>Station 3/3</span><span>Glossary guard</span></div>
+            <div class="panel__body specimen">
+              <table>
+                <caption>Glossary check, French storefront <span>sample data</span></caption>
+                <thead>
+                  <tr><th scope="col">Term</th><th scope="col">As published</th><th scope="col">Status</th></tr>
+                </thead>
+                <tbody>
+                  <tr data-state="kept"><td>Storeroom Labs</td><td>Storeroom Labs</td><td><span class="status">kept</span></td></tr>
+                  <tr data-state="flagged" class="is-flagged"><td>Translation Guard</td><td>Garde de traduction</td><td><span class="status status--flag">flagged</span></td></tr>
+                  <tr data-state="kept"><td>SKU TG-001</td><td>SKU TG-001</td><td><span class="status">kept</span></td></tr>
+                </tbody>
+              </table>
+              <button class="keycap" type="button" data-act="check">Run check</button>
+            </div>
+            <figcaption class="panel__caps panel__caps--bottom"><span>Press Run check &middot; sample data</span><span class="readout" aria-live="polite" data-readout="check">3 terms &middot; 1 flagged</span></figcaption>
+          </figure>
+        </div>
+      </section>
+
+      <!-- 5. the lock -->
+      <section class="stop stop--lock" id="lock" data-pip="6">
+        <div class="stop__inner">
+          <div class="stop__text">
+            <p class="meta">World 01 <span class="meta__state">The lock</span></p>
+            <h2 class="headline">Auto-sync overwrites the title. The <em>lock</em> puts it back.</h2>
+            <p class="body">
+              Keep scrolling. Translate &amp; Adapt overwrites a proofed French title, a clamp and padlock
+              drop onto the plate, and the proofed text sweeps back. Then every term that must never be
+              translated lights up along the shelves.
+            </p>
+            <p class="meta meta--muted">Plate titles are sample data</p>
+          </div>
+        </div>
+      </section>
+
+      <!-- 6. level clear -->
+      <section class="stop stop--clear" id="level-clear" data-pip="7">
+        <div class="stop__inner">
+          <div class="stop__text">
+            <p class="meta">World 01 <span class="meta__state">Level clear</span></p>
+            <h2 class="clearplate">
+              <span class="clearplate__a">World 01 cleared</span>
+              <span class="clearplate__sep">&middot;</span>
+              <span class="clearplate__b">three stations, one lock</span>
+            </h2>
+            <p class="prompt">Scroll on: three more bays <span class="arrow" aria-hidden="true">&darr;</span></p>
+          </div>
+        </div>
+      </section>
+
+      <!-- 7. sealed bays 02, 03, 04 -->
+      <section class="stop stop--sealed" id="bay-02" data-pip="8" data-bay="1">
+        <div class="stop__inner">
+          <div class="stop__text">
+            <p class="meta">Bay 02 <span class="meta__state">sealed</span></p>
+            <div class="sealed">
+              <p class="sealed__num">World 02 &middot; in development</p>
+              <h2 class="sealed__hint">wholesale invoices</h2>
+              <a class="sealed__ask" href="#contact">Sealed until it works. Ask about it <span aria-hidden="true">&rarr;</span></a>
             </div>
           </div>
-        </section>
-
-        <!-- 02 -->
-        <section class="stop stop--stations" id="tg-stations" data-stop="1">
-          <div class="stop__inner">
-            <div class="stop__text">
-              <p class="meta"><span class="meta__num">02</span> Stations <span class="meta__state" data-station>Station 1/3</span></p>
-              <h2 class="headline">Three stations, one job <em>each</em>.</h2>
-              <ol class="cards">
-                <li class="card is-active" data-card="0">
-                  <span class="card__num">i</span>
-                  <div>
-                    <h3>Snapshot &amp; diff</h3>
-                    <p>Capture every translated field at a point in time. See exactly what changed, where, and when.</p>
-                  </div>
-                </li>
-                <li class="card" data-card="1">
-                  <span class="card__num">ii</span>
-                  <div>
-                    <h3>Lock &amp; restore</h3>
-                    <p>Freeze translations you have already proofed. If an auto-sync overwrites them, put them back in one click.</p>
-                  </div>
-                </li>
-                <li class="card" data-card="2">
-                  <span class="card__num">iii</span>
-                  <div>
-                    <h3>Glossary guard</h3>
-                    <p>Brand names, SKUs and product lines that must never be translated. Flagged before a customer sees them.</p>
-                  </div>
-                </li>
-              </ol>
+        </div>
+      </section>
+      <section class="stop stop--sealed" id="bay-03" data-pip="9" data-bay="2">
+        <div class="stop__inner">
+          <div class="stop__text">
+            <p class="meta">Bay 03 <span class="meta__state">sealed</span></p>
+            <div class="sealed">
+              <p class="sealed__num">World 03 &middot; in development</p>
+              <h2 class="sealed__hint">returns evidence</h2>
+              <a class="sealed__ask" href="#contact">Sealed until it works. Ask about it <span aria-hidden="true">&rarr;</span></a>
             </div>
           </div>
-
-          <!-- three instrument panels, mounted in a shelf bay of the aisle -->
-          <div class="bay" id="bay">
-            <figure class="panel" data-panel="0" id="fig-snap">
-              <div class="panel__caps panel__caps--top" aria-hidden="true"><span>Station 1/3</span><span>Snapshot &amp; diff</span></div>
-              <div class="panel__body">
-                <svg class="iso" data-fig="snap" role="group" aria-label="Station 1 of 3, an isometric drawing of a snapshot recorder: a screen, a Snapshot key and a growing stack of snapshot sheets. Press the Snapshot key to record a snapshot and see the difference from the one before."></svg>
-              </div>
-              <figcaption class="panel__caps panel__caps--bottom"><span>Press Snapshot &middot; sample data</span><span class="readout" aria-live="polite" data-readout="snap">1 snapshot &middot; no changes</span></figcaption>
-            </figure>
-
-            <figure class="panel" data-panel="1" id="fig-lock">
-              <div class="panel__caps panel__caps--top" aria-hidden="true"><span>Station 2/3</span><span>Lock &amp; restore</span></div>
-              <div class="panel__body">
-                <svg class="iso" data-fig="lock" role="group" aria-label="Station 2 of 3, an isometric drawing of a lock and restore console: a screen showing a French product title and three keys, Lock, Auto-sync and Restore. Lock the proofed title, run an auto-sync that overwrites it, then restore it."></svg>
-              </div>
-              <figcaption class="panel__caps panel__caps--bottom"><span>Lock, sync, restore &middot; sample data</span><span class="readout" aria-live="polite" data-readout="lock">unlocked &middot; original</span></figcaption>
-            </figure>
-
-            <figure class="panel panel--table" data-panel="2" id="fig-glossary">
-              <div class="panel__caps panel__caps--top" aria-hidden="true"><span>Station 3/3</span><span>Glossary guard</span></div>
-              <div class="panel__body specimen">
-                <table>
-                  <caption>Glossary check, French storefront <span>sample data</span></caption>
-                  <thead>
-                    <tr><th scope="col">Term</th><th scope="col">As published</th><th scope="col">Status</th></tr>
-                  </thead>
-                  <tbody>
-                    <tr data-state="kept"><td>Storeroom Labs</td><td>Storeroom Labs</td><td><span class="status">kept</span></td></tr>
-                    <tr data-state="flagged" class="is-flagged"><td>Translation Guard</td><td>Garde de traduction</td><td><span class="status status--flag">flagged</span></td></tr>
-                    <tr data-state="kept"><td>SKU TG-001</td><td>SKU TG-001</td><td><span class="status">kept</span></td></tr>
-                  </tbody>
-                </table>
-                <button class="keycap" type="button" data-act="check">Run check</button>
-              </div>
-              <figcaption class="panel__caps panel__caps--bottom"><span>Press Run check &middot; sample data</span><span class="readout" aria-live="polite" data-readout="check">3 terms &middot; 1 flagged</span></figcaption>
-            </figure>
-          </div>
-        </section>
-
-        <!-- 03 -->
-        <section class="stop stop--lock" id="tg-lock" data-stop="2">
-          <div class="stop__inner">
-            <div class="stop__text">
-              <p class="meta"><span class="meta__num">03</span> The lock</p>
-              <h2 class="headline">Auto-sync overwrites the title. The <em>lock</em> puts it back.</h2>
-              <p class="body">
-                Keep scrolling. Translate &amp; Adapt overwrites a proofed French title, a clamp and padlock
-                drop onto the plate, and the proofed text sweeps back. Then every term that must never be
-                translated lights up along the shelves.
-              </p>
-              <p class="meta meta--muted">Plate titles are sample data</p>
+        </div>
+      </section>
+      <section class="stop stop--sealed" id="bay-04" data-pip="10" data-bay="3">
+        <div class="stop__inner">
+          <div class="stop__text">
+            <p class="meta">Bay 04 <span class="meta__state">sealed</span></p>
+            <div class="sealed">
+              <p class="sealed__num">World 04 &middot; in development</p>
+              <h2 class="sealed__hint">multi-store sync</h2>
+              <a class="sealed__ask" href="#contact">Sealed until it works. Ask about it <span aria-hidden="true">&rarr;</span></a>
             </div>
           </div>
-        </section>
+        </div>
+      </section>
 
-        <!-- 04 -->
-        <section class="stop stop--clear" id="tg-clear" data-stop="3">
-          <div class="stop__inner">
-            <div class="stop__text">
-              <p class="meta"><span class="meta__num">04</span> Level clear</p>
-              <h2 class="clearplate">
-                <span class="clearplate__a">World 01 cleared</span>
-                <span class="clearplate__sep">&middot;</span>
-                <span class="clearplate__b">three stations, one lock</span>
-              </h2>
-              <ul class="clearlinks">
-                <li><a class="textlink" href="#/"><span aria-hidden="true">&larr;</span> Back to the storeroom</a></li>
-                <li><a class="textlink textlink--dim" href="#/" data-open-bay="1">Next bay: 02 &middot; in development <span aria-hidden="true">&rarr;</span></a></li>
-              </ul>
-            </div>
-            <footer class="footer">
-              <span>&copy; 2026 Storeroom Labs</span>
-              <span class="footer__sep" aria-hidden="true">&middot;</span>
-              <span>storeroomlabs.com</span>
-              <span class="footer__sep" aria-hidden="true">&middot;</span>
-              <span>No analytics, no trackers.</span>
-            </footer>
+      <!-- 8. how we work -->
+      <section class="stop stop--how" id="how" data-pip="11">
+        <div class="stop__inner">
+          <div class="stop__text">
+            <p class="meta">How we work</p>
+            <h2 class="headline">Three <em>principles</em>, kept short.</h2>
+            <ol class="principles">
+              <li class="principle">
+                <span class="principle__num">01</span>
+                <div>
+                  <h3>Ship small</h3>
+                  <p>One job per app, done properly. No dashboards you will never open.</p>
+                </div>
+              </li>
+              <li class="principle">
+                <span class="principle__num">02</span>
+                <div>
+                  <h3>No per-word fees</h3>
+                  <p>A flat monthly price. The bill does not grow because your catalogue did.</p>
+                </div>
+              </li>
+              <li class="principle">
+                <span class="principle__num">03</span>
+                <div>
+                  <h3>Works alongside Shopify's own tools</h3>
+                  <p>We build around Shopify's own tools and the Admin API rather than replacing them.</p>
+                </div>
+              </li>
+            </ol>
           </div>
-        </section>
-      </div>
+        </div>
+      </section>
+
+      <!-- 9. contact -->
+      <section class="stop stop--contact" id="contact" data-pip="12">
+        <div class="stop__inner">
+          <div class="stop__text">
+            <p class="meta">Contact</p>
+            <h2 class="headline">Something in your store that needs guarding? <em>Write to us.</em></h2>
+            <p class="body"><a class="inline-link" href="mailto:apoorv@storeroomlabs.com">apoorv@storeroomlabs.com</a></p>
+            <p class="body body--small">
+              Storeroom Labs is run by Apoorv Singh. Replies come from a person, usually within a day.
+            </p>
+          </div>
+          <footer class="footer">
+            <span>&copy; 2026 Storeroom Labs</span>
+            <span class="footer__sep" aria-hidden="true">&middot;</span>
+            <span>storeroomlabs.com</span>
+            <span class="footer__sep" aria-hidden="true">&middot;</span>
+            <span>No analytics, no trackers.</span>
+          </footer>
+        </div>
+      </section>
     </main>
+
+    <!-- shown while the camera passes under bay 01's lintel -->
+    <div class="banner" id="banner" aria-hidden="true"><span class="banner__k">Entering</span><span class="banner__v">World 01</span></div>
 
     <script type="module" src="/src/main.js"></script>
   </body>
