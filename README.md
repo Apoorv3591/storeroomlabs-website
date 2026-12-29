@@ -1,6 +1,6 @@
 # Storeroom Labs — site
 
-Scroll-driven marketing site for [storeroomlabs.com](https://storeroomlabs.com): a one-person
+Scroll-driven marketing site for [storeroomlabs.com](https://storeroomlabs.com): a
 studio of small, careful apps for Shopify merchants. The site is a day-lit storeroom with four
 bays. Scrolling carries the visitor through bay 01 into World 01 (Translation Guard) and back out
 past the three sealed bays. Nothing needs a click.
@@ -9,7 +9,7 @@ past the three sealed bays. Nothing needs a click.
 
 | # | Stop (`id`) | What the camera does |
 | --- | --- | --- |
-| 1 | Storeroom (`#storeroom`) | At the room entrance, facing the four bays. Wordmark, lede, three facts, "Scroll to enter World 01". |
+| 1 | Storeroom (`#storeroom`) | At the room entrance, facing the four bays. Wordmark, lede, "Scroll to enter World 01". |
 | 2 | Threshold (`#threshold`) | Walks to bay 01 and under its lintel ("01 · TRANSLATION GUARD · OPEN"). The bay list lives here. An "Entering World 01" banner fades in and out as the lintel passes overhead. |
 | 3 | World 01 (`#translation-guard`) | Down the archive aisle. Headline, body, pricing, early-access link. |
 | 4-6 | Stations 1/3, 2/3, 3/3 (`#station-1`..`#station-3`, inside `#stations`) | One hold per instrument panel (real DOM projected onto 3D faces). A station's row gets a cleared tick once the camera leaves it. |

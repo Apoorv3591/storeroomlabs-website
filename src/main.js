@@ -46,12 +46,12 @@ const CONTENT = {
     { num: '01', world: 'World 01', hint: 'Translation Guard', state: 'open' },
     { num: '02', world: 'World 02', hint: 'wholesale invoices', state: 'in development' },
     { num: '03', world: 'World 03', hint: 'returns evidence', state: 'in development' },
-    { num: '04', world: 'World 04', hint: 'multi-store sync', state: 'in development' },
+    { num: '04', world: 'World 04', hint: '••••• ••••', state: 'in development' },
   ],
   lintel: ['01 · TRANSLATION GUARD · ', 'OPEN', 'CLEARED'],
   sign: ['Storeroom', 'Labs'],
-  board: [['01', 'Ship small'], ['02', 'No per-word fees'], ['03', "Works alongside Shopify's own tools"]],
-  desk: { name: 'Storeroom Labs', email: 'apoorv@storeroomlabs.com', note: 'Replies come from a person' },
+  board: [['01', 'Ship small'], ['02', 'Sealed until it works'], ['03', "Built around Shopify's own tools"]],
+  desk: { name: 'Storeroom Labs', email: 'support@storeroomlabs.com', note: 'Replies come from a person' },
 };
 
 // Daylight palette. The page tokens live in style.css; these are the ones the canvas textures need.
