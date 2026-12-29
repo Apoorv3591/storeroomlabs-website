@@ -1,12 +1,12 @@
-// Storeroom Labs, variant D "archive".
-// A night archive aisle of steel shelves and smoked-glass plates, walked by scroll (from variant A),
-// with the mechanism figures of variant B mounted in it as instrument panels.
-//  02 What we build: the camera stops at a shelf bay on the left where three panels hang. Each panel
-//     is real DOM (an SVG figure or a table) mapped onto its mesh face with a matrix3d homography built
-//     from the face's projected corners, so it sits in the world, stays crisp and its keys really work.
-//  03 Translation Guard: the signature move. The French plate is re-etched with a wrong translation,
-//     a brass clamp and padlock drop onto it, and the etch sweeps back to the proofed text.
-// Everything in the world is a pure function of scroll, so it plays backwards on scroll-up.
+// Storeroom Labs v3: a studio of several worlds.
+//  HUB (#/): a dark loading-dock antechamber at the near end of the archive aisle. Its far wall has four
+//     bays. Bay 01 is an open doorway onto the lit aisle (World 01, Translation Guard); bays 02-04 are steel
+//     roller shutters, down. Scroll walks the camera from the entrance to the bays (Worlds), turns it to a
+//     notice board (How we work) and to a small desk by the door (Contact).
+//  WORLD 01 (#/translation-guard): the archive aisle. Stations: three instrument panels in a shelf bay,
+//     real DOM mapped onto mesh faces with a matrix3d homography. The lock: the signature move, where the
+//     French plate is re-etched wrong, a clamp and padlock drop, and the etch sweeps back.
+// Inside a view everything is a pure function of scroll. Between views the camera flies through bay 01.
 
 import './style.css';
 import gsap from 'gsap';
@@ -17,6 +17,7 @@ root.classList.add('js');
 const showPlain = () => root.classList.add('is-plain');
 const tooSlow = setTimeout(showPlain, 8000);
 const reducedMQ = matchMedia('(prefers-reduced-motion: reduce)');
+if ('scrollRestoration' in history) history.scrollRestoration = 'manual';
 
 // ---------------------------------------------------------------------------
 // CONTENT: everything the world draws. Page copy lives in index.html (real DOM).
@@ -41,11 +42,151 @@ const CONTENT = {
     { t: '11:30', diff: [], note: 'nothing changed since 11:00' },
   ],
   lock: { original: 'Veste en laine', synced: 'Wool jacket' },
+  // the four bays of the hub: only a category hint for the sealed ones, nothing more
+  bays: [
+    { num: '01', world: 'World 01', hint: 'Translation Guard', state: 'open' },
+    { num: '02', world: 'World 02', hint: 'wholesale invoices', state: 'in development' },
+    { num: '03', world: 'World 03', hint: 'returns evidence', state: 'in development' },
+    { num: '04', world: 'World 04', hint: 'multi-store sync', state: 'in development' },
+  ],
+  sign: ['Storeroom', 'Labs'],
+  board: [['01', 'Ship small'], ['02', 'No per-word fees'], ['03', "Works alongside Shopify's own tools"]],
+  desk: { name: 'Storeroom Labs', email: 'apoorv@storeroomlabs.com', note: 'Replies come from a person' },
 };
 
 const COLORS = { ink: '#f1e7d6', accent: '#f0b86a', bg: 0x0a0908 };
+const TITLES = { hub: document.title, world: 'Translation Guard · World 01 · Storeroom Labs' };
 
+// ===========================================================================
+// VIEWS + ROUTER. Works in every mode; the 3D world plugs its flights into `app`.
+//   #/ (or nothing)        the hub
+//   #/translation-guard    World 01
+//   #<section id>          that section, in whichever view holds it (plain-mode links)
+// ===========================================================================
+const app = {
+  view: null,         // the view on screen
+  route: null,        // the view we are on or flying to
+  transition: null,   // start() sets this: (route) => fly or cut
+  onSealed: null,     // start() sets these: dolly to a shutter, and back
+  onUnsealed: null,
+  goTo: null,         // start() sets this: smooth scroll inside the current view
+  pendingBay: -1,     // a shutter to open once we are back in the hub
+};
+const viewEls = { hub: document.getElementById('view-hub'), world: document.getElementById('view-world') };
+const markLists = [...document.querySelectorAll('.timeline__marks')];
+const backLink = document.querySelector('.topbar__back');
+const sealedEl = document.getElementById('sealed');
+const bayList = document.querySelector('.bays');
+const bayRows = [...document.querySelectorAll('.bayrow')];
+let sealedIdx = -1;
+
+function parseRoute() {
+  let raw = location.hash.slice(1);
+  try { raw = decodeURIComponent(raw); } catch (_) { /* keep raw */ }
+  raw = raw.split('?')[0];
+  if (raw === '/translation-guard') return { view: 'world' };
+  if (raw === '' || raw.startsWith('/')) return { view: 'hub' };
+  const el = document.getElementById(raw);
+  const v = el && el.closest('.view');
+  return v ? { view: v.dataset.view, anchor: el } : { view: 'hub' };
+}
+
+function showView(v) {
+  app.view = app.route = v;
+  root.dataset.view = v;
+  for (const [k, el] of Object.entries(viewEls)) el.hidden = k !== v;
+  markLists.forEach((ol) => { ol.hidden = ol.dataset.for !== v; });
+  backLink.hidden = v !== 'world';
+  document.title = TITLES[v];
+}
+
+function focusQuiet(el) {
+  if (!el) return;
+  if (!el.matches('a, button')) el.setAttribute('tabindex', '-1');
+  el.focus({ preventScroll: true });
+}
+
+// plain mode, or before the world is up: ordinary page switches
+function plainRoute(r) {
+  const changed = r.view !== app.view;
+  const from = app.view;
+  closeSealed(false);
+  showView(r.view);
+  if (r.anchor) { r.anchor.scrollIntoView(); return; }
+  if (!changed) return;
+  if (r.view === 'hub' && from === 'world') {
+    document.getElementById('worlds').scrollIntoView();
+    if (app.pendingBay > 0) { const b = app.pendingBay; app.pendingBay = -1; openSealed(b, true); }
+    else focusQuiet(bayRows[0]);
+  } else {
+    scrollTo(0, 0);
+    focusQuiet(viewEls[r.view].querySelector('h1'));
+  }
+}
+
+function onRoute() {
+  const r = parseRoute();
+  if (r.view === app.route && !r.anchor) return; // hashchange and popstate both fire on Back
+  if (app.transition) app.transition(r); else plainRoute(r);
+}
+
+// ---------------------------------------------------------------- sealed bays
+function openSealed(i, focusPlate = false) {
+  if (!(i >= 1 && i <= 3)) return;
+  const b = CONTENT.bays[i];
+  sealedEl.querySelector('#sealed-title').textContent = `${b.world} · ${b.state}`;
+  sealedEl.querySelector('[data-sealed-hint]').textContent = b.hint;
+  const inWorld = !!app.onSealed && !root.classList.contains('is-plain');
+  if (inWorld) { if (sealedEl.parentElement !== viewEls.hub) viewEls.hub.appendChild(sealedEl); }
+  else if (sealedEl.previousElementSibling !== bayList) bayList.after(sealedEl);
+  sealedEl.hidden = false;
+  sealedEl.classList.remove('is-placed');
+  bayRows.forEach((r, k) => { r.classList.toggle('is-open', k === i); if (k) r.setAttribute('aria-expanded', String(k === i)); });
+  root.classList.add('is-sealed');
+  const prev = sealedIdx;
+  sealedIdx = i;
+  if (inWorld) app.onSealed(i, prev); else sealedEl.classList.add('is-placed');
+  if (focusPlate) focusQuiet(sealedEl.querySelector('.sealed__ask'));
+}
+
+function closeSealed(returnFocus = true, reason = 'close') {
+  if (sealedIdx < 0) return;
+  const i = sealedIdx;
+  sealedIdx = -1;
+  sealedEl.hidden = true;
+  sealedEl.classList.remove('is-placed');
+  root.classList.remove('is-sealed');
+  bayRows.forEach((r, k) => { r.classList.remove('is-open'); if (k) r.setAttribute('aria-expanded', 'false'); });
+  if (app.onUnsealed) app.onUnsealed(i, reason);
+  if (returnFocus) focusQuiet(bayRows[i]);
+}
+
+bayRows.forEach((row) => {
+  if (row.tagName !== 'BUTTON') return;
+  row.addEventListener('click', () => {
+    const i = +row.dataset.bay;
+    if (sealedIdx === i) closeSealed(true); else openSealed(i, true);
+  });
+});
+sealedEl.querySelector('.sealed__close').addEventListener('click', () => closeSealed(true));
+sealedEl.querySelector('.sealed__ask').addEventListener('click', () => closeSealed(false, 'link'));
+document.addEventListener('keydown', (e) => {
+  if (e.key === 'Escape' && sealedIdx >= 0) { e.preventDefault(); closeSealed(true, 'esc'); }
+});
+// "Next bay: 02" in World 01, and the wordmark when you are already in the hub
+document.querySelectorAll('[data-open-bay]').forEach((a) => a.addEventListener('click', () => { app.pendingBay = +a.dataset.openBay; }));
+document.querySelector('.wordmark').addEventListener('click', (e) => {
+  if (app.route !== 'hub') return; // from a world, the hash change flies you back
+  e.preventDefault();
+  closeSealed(false);
+  if (app.goTo) app.goTo(0); else scrollTo(0, 0);
+});
+
+// ---------------------------------------------------------------- boot
 initFigures(); // the figures work in every mode, including the plain fallback
+showView(parseRoute().view);
+addEventListener('hashchange', onRoute);
+addEventListener('popstate', onRoute);
 
 try {
   const [THREE, { RoundedBoxGeometry }, { default: Lenis }] = await Promise.all([
@@ -58,6 +199,9 @@ try {
 } catch (err) {
   console.warn('[storeroom] plain mode:', err && err.message);
   showPlain();
+  app.transition = null; app.onSealed = null; app.onUnsealed = null;
+  const r = parseRoute();
+  if (r.anchor) r.anchor.scrollIntoView();
 } finally {
   clearTimeout(tooSlow);
 }
@@ -276,14 +420,14 @@ function initFigures() {
 }
 
 // ===========================================================================
-// THE WORLD
+// THE WORLD: one scene holds the hub and the aisle behind it.
 // ===========================================================================
 async function start(THREE, RoundedBoxGeometry, Lenis) {
   gsap.registerPlugin(ScrollTrigger);
 
   const reduced = reducedMQ.matches;
   const phone = matchMedia('(max-width: 760px)').matches;
-  const forceHigh = /[?&]quality=high\b/.test(location.search); // skips the adaptive guard, for side-by-side checks
+  const forceHigh = /[?&]quality=high\b/.test(location.search + location.hash); // skips the adaptive guard, for side-by-side checks
   const clamp01 = (v) => Math.min(1, Math.max(0, v));
   const smooth = (a, b, v) => { const t = clamp01((v - a) / (b - a)); return t * t * (3 - 2 * t); };
 
@@ -293,6 +437,8 @@ async function start(THREE, RoundedBoxGeometry, Lenis) {
       Promise.all([
         document.fonts.load('400 80px "Instrument Serif"'),
         document.fonts.load('400 30px "IBM Plex Mono"'),
+        document.fonts.load('500 30px "IBM Plex Mono"'),
+        document.fonts.load('italic 400 80px "Instrument Serif"'),
       ]),
       new Promise((r) => setTimeout(r, 2500)),
     ]);
@@ -300,6 +446,10 @@ async function start(THREE, RoundedBoxGeometry, Lenis) {
 
   // ---------------------------------------------------------------- renderer
   const canvas = document.getElementById('world');
+  { // no WebGL: go plain quietly instead of letting the renderer log its failure
+    const probe = document.createElement('canvas');
+    if (!(probe.getContext('webgl2') || probe.getContext('webgl'))) throw new Error('no WebGL');
+  }
   const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, powerPreference: 'high-performance' });
   renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 1.5));
   renderer.setSize(innerWidth, innerHeight, false);
@@ -390,7 +540,7 @@ async function start(THREE, RoundedBoxGeometry, Lenis) {
   const poolMat = new THREE.MeshBasicMaterial({ map: poolTex, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, opacity: 0.34 });
 
   // ----------------------------------------------------- room: floor, walls
-  const roomLen = 70, roomMid = -26;
+  const roomLen = 71, roomMid = -25.5; // the aisle runs from the hub's far wall (z = 10) to past the far door
   const floor = new THREE.Mesh(new THREE.PlaneGeometry(6, roomLen + 6), floorMat);
   floor.rotation.x = -Math.PI / 2; floor.position.set(0, 0, roomMid - 3); floor.receiveShadow = true; scene.add(floor);
   const ceil = new THREE.Mesh(new THREE.PlaneGeometry(6, roomLen), wallMat);
@@ -584,8 +734,8 @@ async function start(THREE, RoundedBoxGeometry, Lenis) {
   scan.rotation.y = -Math.PI / 2; scan.position.set(SHELF_X - 0.06, SHELF_H / 2, heroZ); scan.visible = false; scene.add(scan);
 
   // -------------------------------------------------------- pendant lamps
-  // Lights: one shadow-casting spot (the hero plate), one soft spot on the bay, one at the door,
-  // one hemisphere. Every other lamp is emissive: bulb, additive cone and a baked floor pool.
+  // Lights (6 in all): aisle key spot on the hero plate, soft spot on the bay, far-door point, hemisphere,
+  // and in the hub a key spot plus one shutter lamp. Only one spot casts shadows at a time. Every other lamp is emissive: bulb, additive cone and a baked floor pool.
   const PENDANTS = [4, -6, -12, -21, -30, -39, -48];
   const shadeGeo = new THREE.CylinderGeometry(0.07, 0.3, 0.2, 24, 1, true);
   const shadeMat = new THREE.MeshStandardMaterial({ color: 0x23201b, metalness: 0.8, roughness: 0.35, side: THREE.DoubleSide, emissive: 0x2a1a0c, emissiveIntensity: 0.6 });
@@ -600,14 +750,16 @@ async function start(THREE, RoundedBoxGeometry, Lenis) {
     vertexShader: 'varying vec2 vUv; varying vec3 vN; varying vec3 vV; void main(){ vUv = uv; vec4 wp = modelMatrix*vec4(position,1.0); vN = normalize(mat3(modelMatrix)*normal); vV = normalize(cameraPosition - wp.xyz); gl_Position = projectionMatrix*viewMatrix*wp; }',
     fragmentShader: 'varying vec2 vUv; varying vec3 vN; varying vec3 vV; uniform vec3 uColor; void main(){ float f = pow(abs(dot(vN, vV)), 2.5); float a = f * pow(vUv.y, 1.6) * 0.075; gl_FragColor = vec4(uColor*a, 1.0); }',
   });
-  for (const z of PENDANTS) {
-    const g = new THREE.Group(); g.position.set(0, 3.45, z); scene.add(g);
-    const cord = new THREE.Mesh(cordGeo, steel); cord.position.y = 0.35; g.add(cord);
+  function pendant(x, z, y = 3.45, ceil = 4.15) {
+    const g = new THREE.Group(); g.position.set(x, y, z); scene.add(g);
+    const len = ceil - y;
+    const cord = new THREE.Mesh(cordGeo, steel); cord.scale.y = len / 0.7; cord.position.y = len / 2; g.add(cord);
     g.add(new THREE.Mesh(shadeGeo, shadeMat));
     const bulb = new THREE.Mesh(bulbGeo, bulbMat); bulb.position.y = -0.06; g.add(bulb);
     const cone = new THREE.Mesh(coneGeo, coneMat); cone.position.y = -1.7; g.add(cone);
-    const pool = new THREE.Mesh(poolGeo, poolMat); pool.rotation.x = -Math.PI / 2; pool.position.set(0, 0.006, z); scene.add(pool);
+    const pool = new THREE.Mesh(poolGeo, poolMat); pool.rotation.x = -Math.PI / 2; pool.position.set(x, 0.006, z); scene.add(pool);
   }
+  for (const z of PENDANTS) pendant(0, z);
   // 1. the key light: shadow-casting spot on the hero plate
   const spot = new THREE.SpotLight(0xffc98a, 95, 0, 0.85, 0.75, 2);
   spot.position.set(0, 3.38, heroZ);
@@ -754,10 +906,273 @@ async function start(THREE, RoundedBoxGeometry, Lenis) {
     return changed;
   }
 
+  // ===========================================================================
+  // THE HUB: a loading-dock antechamber in front of the aisle, same materials.
+  // Far wall (z = 10) holds four bays; bay 01's doorway opens straight onto the aisle.
+  // ===========================================================================
+  const HUB = { z: 10, front: 10.15, end: 30, x0: -2.3, x1: 10.4, h: 4.6 };
+  const HCX = (HUB.x0 + HUB.x1) / 2, HW = HUB.x1 - HUB.x0, HD = HUB.end - HUB.z, HZ = (HUB.z + HUB.end) / 2;
+  const BAYS_X = [0, 2.7, 5.4, 8.1];
+  const OPEN = { w: 1.9, h: 2.7 };
+  const BOARD = { x: HUB.x1, z: 20, y: 1.75, w: 3, h: 1.7 };
+  const DESK = { x: 6.0, z: 29.62 };
+  const DOOR_X = 8.0;
+  const hubHits = [];   // meshes the pointer can hit: the doorway, the shutters, and the sign (a blocker)
+  const lamps = [];     // one wall lamp over each bay
+  const shutters = [];  // curtain groups, index = bay (0 is the open doorway)
+
+  const canvasTex = (w, h, draw) => {
+    const c = document.createElement('canvas'); c.width = w; c.height = h;
+    draw(c.getContext('2d'), w, h);
+    const t = new THREE.CanvasTexture(c);
+    t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = renderer.capabilities.getMaxAnisotropy();
+    return t;
+  };
+  const serif = (g, px, italic = false) => { g.font = `${italic ? 'italic ' : ''}400 ${px}px "Instrument Serif", Georgia, serif`; };
+  const mono = (g, px, w = 500) => { g.font = `${w} ${px}px "IBM Plex Mono", monospace`; };
+  const wrap = (g, text, maxW) => {
+    const out = []; let line = '';
+    for (const word of text.split(' ')) {
+      const t = line ? line + ' ' + word : word;
+      if (g.measureText(t).width > maxW && line) { out.push(line); line = word; } else line = t;
+    }
+    if (line) out.push(line);
+    return out;
+  };
+  const speckle = (g, w, h, n, rgb, a0, a1) => {
+    for (let i = 0; i < n; i++) {
+      g.fillStyle = `rgba(${rgb},${a0 + rand(i * 1.7 + w) * (a1 - a0)})`;
+      g.fillRect(rand(i * 3.3 + h) * w, rand(i * 7.1 + 2) * h, 1 + rand(i * 5.9) * 2, 1 + rand(i * 2.3) * 2);
+    }
+  };
+
+  // roller shutter: corrugated slats with a stencilled number painted across them
+  const shutterTex = (num) => canvasTex(512, 728, (g, W, H) => {
+    const bg = g.createLinearGradient(0, 0, 0, H);
+    bg.addColorStop(0, '#3d3a34'); bg.addColorStop(1, '#25231f');
+    g.fillStyle = bg; g.fillRect(0, 0, W, H);
+    mono(g, 250); g.textAlign = 'center'; g.textBaseline = 'middle';
+    g.fillStyle = 'rgba(241,231,214,0.62)'; g.fillText(num, W / 2, H * 0.37);
+    g.fillStyle = 'rgba(37,35,31,1)'; // stencil bridges
+    for (const bx of [W / 2 - 72, W / 2 + 72]) g.fillRect(bx - 5, H * 0.37 - 112, 10, 30);
+    for (let y = 0; y < H; y += 24) {
+      g.fillStyle = 'rgba(255,240,220,0.08)'; g.fillRect(0, y, W, 3);
+      g.fillStyle = 'rgba(0,0,0,0.34)'; g.fillRect(0, y + 17, W, 7);
+    }
+    speckle(g, W, H, 1400, '16,14,12', 0.08, 0.3);
+    g.fillStyle = 'rgba(0,0,0,0.45)'; g.fillRect(0, H - 26, W, 26);
+  });
+  // small brass plate: the category hint and its state, nothing more
+  const brassTex = (bay) => canvasTex(512, 266, (g, W, H) => {
+    const bg = g.createLinearGradient(0, 0, W, H);
+    bg.addColorStop(0, '#d3a25a'); bg.addColorStop(0.55, '#b28344'); bg.addColorStop(1, '#8a6430');
+    g.fillStyle = bg; g.fillRect(0, 0, W, H);
+    g.strokeStyle = 'rgba(52,32,12,0.55)'; g.lineWidth = 4; g.strokeRect(16, 16, W - 32, H - 32);
+    g.fillStyle = 'rgba(60,38,14,0.8)';
+    for (const [x, y] of [[34, 34], [W - 34, 34], [34, H - 34], [W - 34, H - 34]]) { g.beginPath(); g.arc(x, y, 6, 0, Math.PI * 2); g.fill(); }
+    let size = 74; serif(g, size);
+    while (g.measureText(bay.hint).width > W * 0.8 && size > 30) { size -= 3; serif(g, size); }
+    g.textAlign = 'center'; g.textBaseline = 'alphabetic';
+    g.fillStyle = 'rgba(255,232,190,0.35)'; g.fillText(bay.hint, W / 2 + 1.5, H * 0.53 + 1.5);
+    g.fillStyle = '#2a1a0a'; g.fillText(bay.hint, W / 2, H * 0.53);
+    mono(g, 25); g.letterSpacing = '5px';
+    g.fillStyle = 'rgba(42,26,10,0.82)'; g.fillText(bay.state.toUpperCase(), W / 2, H * 0.79);
+    g.letterSpacing = '0px';
+  });
+
+  {
+    const add = (mesh, x, y, z, cast = false) => { mesh.position.set(x, y, z); mesh.castShadow = cast; mesh.receiveShadow = true; scene.add(mesh); return mesh; };
+    const box = (w, h, d, mat) => new THREE.Mesh(new THREE.BoxGeometry(w, h, d), mat);
+
+    // floor, ceiling, side walls and the entrance wall
+    const ft = floorTex.clone(); ft.repeat.set(HW / 3, HD / 2.2); ft.needsUpdate = true;
+    const hubFloor = new THREE.Mesh(new THREE.PlaneGeometry(HW, HD), new THREE.MeshStandardMaterial({ map: ft, roughnessMap: ft, roughness: 0.9, metalness: 0 }));
+    hubFloor.rotation.x = -Math.PI / 2; add(hubFloor, HCX, 0, HZ);
+    const hubCeil = new THREE.Mesh(new THREE.PlaneGeometry(HW, HD), wallMat); hubCeil.rotation.x = Math.PI / 2; add(hubCeil, HCX, HUB.h, HZ);
+    for (const [x, ry] of [[HUB.x0, Math.PI / 2], [HUB.x1, -Math.PI / 2]]) {
+      const w = new THREE.Mesh(new THREE.PlaneGeometry(HD, HUB.h), wallMat); w.rotation.y = ry; add(w, x, HUB.h / 2, HZ);
+    }
+    const entrance = new THREE.Mesh(new THREE.PlaneGeometry(HW, HUB.h), wallMat); entrance.rotation.y = Math.PI; add(entrance, HCX, HUB.h / 2, HUB.end);
+
+    // the far wall, built around four openings
+    const T = 0.3;
+    const edges = [HUB.x0, ...BAYS_X.flatMap((x) => [x - OPEN.w / 2, x + OPEN.w / 2]), HUB.x1];
+    for (let k = 0; k < edges.length; k += 2) add(box(edges[k + 1] - edges[k], OPEN.h, T, wallMat), (edges[k] + edges[k + 1]) / 2, OPEN.h / 2, HUB.z);
+    add(box(HW, HUB.h - OPEN.h, T, wallMat), HCX, (HUB.h + OPEN.h) / 2, HUB.z);
+    // painted line along the bays
+    const line = new THREE.Mesh(new THREE.PlaneGeometry(HW - 0.8, 0.05), new THREE.MeshStandardMaterial({ color: 0x5a5245, roughness: 0.9 }));
+    line.rotation.x = -Math.PI / 2; add(line, HCX, 0.004, HUB.front + 1.45);
+
+    const wallShadeGeo = new THREE.CylinderGeometry(0.045, 0.15, 0.13, 18, 1, true);
+    const lampBulbGeo = new THREE.SphereGeometry(0.036, 10, 8);
+    const railGeo = new THREE.BoxGeometry(0.07, OPEN.h, 0.12);
+    const barGeo = new THREE.BoxGeometry(OPEN.w - 0.06, 0.07, 0.06);
+
+    BAYS_X.forEach((x, i) => {
+      const bay = CONTENT.bays[i];
+      if (i === 0) {
+        // bay 01: an open doorway. Steel jambs, a lintel, a threshold plate, and an invisible hit plane.
+        for (const s of [-1, 1]) add(box(0.09, OPEN.h, 0.36, steel), x + s * (OPEN.w / 2 + 0.02), OPEN.h / 2, HUB.z, true);
+        add(box(OPEN.w + 0.22, 0.1, 0.36, steel), x, OPEN.h + 0.05, HUB.z, true);
+        add(box(OPEN.w, 0.02, 0.4, steel), x, 0.01, HUB.z);
+        const hit = new THREE.Mesh(new THREE.PlaneGeometry(OPEN.w, OPEN.h), new THREE.MeshBasicMaterial({ visible: false }));
+        hit.position.set(x, OPEN.h / 2, HUB.front); hit.userData.bay = 0; scene.add(hit); hubHits.push(hit);
+        const spill = new THREE.Mesh(poolGeo, poolMat); spill.rotation.x = -Math.PI / 2; spill.scale.set(0.55, 0.9, 1);
+        spill.position.set(x, 0.007, HUB.front + 1.2); scene.add(spill);
+        const num = new THREE.Mesh(new THREE.PlaneGeometry(0.44, 0.24), new THREE.MeshBasicMaterial({
+          transparent: true, depthWrite: false,
+          map: canvasTex(256, 140, (g, W, H) => { mono(g, 112); g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillStyle = 'rgba(241,231,214,0.4)'; g.fillText(bay.num, W / 2, H / 2 + 4); }),
+        }));
+        num.position.set(x, OPEN.h + 0.3, HUB.front + 0.003); scene.add(num);
+        shutters.push(null);
+      } else {
+        // bays 02-04: a steel roller shutter, down. The curtain group is what rattles.
+        const curtain = new THREE.Group(); curtain.position.set(x, 0, HUB.z + 0.06); scene.add(curtain);
+        const face = new THREE.Mesh(new THREE.PlaneGeometry(OPEN.w - 0.06, OPEN.h - 0.02),
+          new THREE.MeshStandardMaterial({ map: shutterTex(bay.num), metalness: 0.55, roughness: 0.5 }));
+        face.position.y = OPEN.h / 2 + 0.01; face.receiveShadow = true; face.userData.bay = i; curtain.add(face); hubHits.push(face);
+        const bar = new THREE.Mesh(barGeo, steel); bar.position.set(0, 0.05, 0.03); bar.castShadow = true; curtain.add(bar);
+        for (const s of [-1, 1]) add(new THREE.Mesh(railGeo, steel), x + s * (OPEN.w / 2 - 0.005), OPEN.h / 2, HUB.z + 0.12, true);
+        add(box(OPEN.w + 0.3, 0.34, 0.42, steel), x, OPEN.h + 0.17, HUB.z + 0.12, true);
+        shutters.push(curtain);
+      }
+      // the brass plate on the pier to the right of the bay
+      const pt = brassTex(bay);
+      const pm = new THREE.MeshStandardMaterial({ map: pt, emissiveMap: pt, emissive: 0xffffff, emissiveIntensity: 0.22, metalness: 0.55, roughness: 0.36 });
+      add(new THREE.Mesh(new THREE.BoxGeometry(0.5, 0.26, 0.012), [brass, brass, brass, brass, pm, brass]), x + OPEN.w / 2 + 0.4, 1.5, HUB.front + 0.006);
+      // its lamp: shade, bulb, a faint cone and a floor pool, all baked; the warm-up is a tween on these
+      const ly = OPEN.h + 0.74, lz = HUB.front + 0.2;
+      add(box(0.03, 0.03, 0.22, steel), x, ly + 0.08, HUB.front + 0.1);
+      const shade = new THREE.Mesh(wallShadeGeo, shadeMat); shade.position.set(x, ly, lz); scene.add(shade);
+      const bulbM = new THREE.MeshBasicMaterial({ color: 0xffffff });
+      const bulb = new THREE.Mesh(lampBulbGeo, bulbM); bulb.position.set(x, ly - 0.035, lz); scene.add(bulb);
+      const coneM = coneMat.clone(); coneM.uniforms = { uColor: { value: new THREE.Color() } };
+      const cone = new THREE.Mesh(coneGeo, coneM); cone.scale.set(0.42, 0.62, 0.42); cone.position.set(x, ly - 0.99, lz + 0.05); scene.add(cone);
+      const poolM = poolMat.clone();
+      const pool = new THREE.Mesh(poolGeo, poolM); pool.rotation.x = -Math.PI / 2; pool.scale.set(0.5, 0.42, 1);
+      pool.position.set(x, 0.006, HUB.front + 0.75); scene.add(pool);
+      lamps.push({ bulbM, coneM, poolM, v: i === 0 ? 1 : 0, h: 0, pos: new THREE.Vector3(x, ly - 0.15, lz + 0.35) });
+    });
+
+    // the hanging sign
+    const signTex = canvasTex(1024, 220, (g, W, H) => {
+      g.fillStyle = '#15120e'; g.fillRect(0, 0, W, H);
+      g.strokeStyle = 'rgba(241,231,214,0.22)'; g.lineWidth = 2; g.strokeRect(14, 14, W - 28, H - 28);
+      const [a, b] = CONTENT.sign;
+      serif(g, 128); const wa = g.measureText(a + ' ').width; serif(g, 128, true); const wb = g.measureText(b).width;
+      const x0 = (W - wa - wb) / 2, y = H * 0.7;
+      g.textBaseline = 'alphabetic'; g.textAlign = 'left';
+      serif(g, 128); g.fillStyle = 'rgba(241,231,214,0.95)'; g.fillText(a, x0, y);
+      serif(g, 128, true); g.fillStyle = COLORS.accent; g.fillText(b, x0 + wa, y);
+    });
+    const signMat = new THREE.MeshStandardMaterial({ map: signTex, emissiveMap: signTex, emissive: 0xffffff, emissiveIntensity: 0.6, roughness: 0.6 });
+    const sign = new THREE.Group(); sign.position.set(HCX, 3.5, 15.6); scene.add(sign);
+    const signBoard = new THREE.Mesh(new THREE.BoxGeometry(2.9, 0.62, 0.05), [steel, steel, steel, steel, signMat, steel]);
+    signBoard.castShadow = true; sign.add(signBoard); hubHits.push(signBoard);
+    const signCord = HUB.h - 3.5 - 0.31;
+    for (const s of [-1, 1]) { const c = new THREE.Mesh(cordGeo, steel); c.scale.y = signCord / 0.7; c.position.set(s * 1.2, 0.31 + signCord / 2, 0); sign.add(c); }
+
+    // the notice board on the right-hand wall (How we work)
+    const boardTex = canvasTex(1024, 580, (g, W, H) => {
+      g.fillStyle = '#1e1813'; g.fillRect(0, 0, W, H);
+      const glow = g.createRadialGradient(W / 2, -40, 20, W / 2, -40, W * 0.75);
+      glow.addColorStop(0, 'rgba(255,190,120,0.2)'); glow.addColorStop(1, 'rgba(255,190,120,0)');
+      g.fillStyle = glow; g.fillRect(0, 0, W, H);
+      speckle(g, W, H, 2600, '90,68,44', 0.15, 0.4);
+      g.strokeStyle = 'rgba(241,231,214,0.18)'; g.lineWidth = 3; g.strokeRect(12, 12, W - 24, H - 24);
+      mono(g, 22); g.letterSpacing = '4px'; g.fillStyle = 'rgba(241,231,214,0.55)'; g.textAlign = 'left'; g.textBaseline = 'alphabetic';
+      g.fillText('HOW WE WORK', 44, 62); g.letterSpacing = '0px';
+      const cw = 288, chh = 360, gap = (W - 88 - cw * 3) / 2;
+      CONTENT.board.forEach(([n, title], k) => {
+        g.save(); g.translate(44 + k * (cw + gap) + cw / 2, 104 + chh / 2); g.rotate([-0.025, 0.018, -0.012][k]);
+        g.fillStyle = 'rgba(0,0,0,0.35)'; g.fillRect(-cw / 2 + 6, -chh / 2 + 8, cw, chh);
+        g.fillStyle = '#c9bea9'; g.fillRect(-cw / 2, -chh / 2, cw, chh);
+        mono(g, 26); g.fillStyle = '#9a6a2c'; g.fillText(n, -cw / 2 + 24, -chh / 2 + 62);
+        serif(g, 46); g.fillStyle = '#1a140e';
+        wrap(g, title, cw - 48).forEach((l, j) => g.fillText(l, -cw / 2 + 24, -chh / 2 + 124 + j * 46));
+        g.strokeStyle = 'rgba(26,20,14,0.22)'; g.lineWidth = 2;
+        for (let r = 0; r < 3; r++) { g.beginPath(); g.moveTo(-cw / 2 + 24, chh / 2 - 92 + r * 26); g.lineTo(cw / 2 - 24 - (r === 2 ? 70 : 0), chh / 2 - 92 + r * 26); g.stroke(); }
+        g.fillStyle = '#c8954c'; g.beginPath(); g.arc(0, -chh / 2 + 18, 9, 0, Math.PI * 2); g.fill();
+        g.restore();
+      });
+    });
+    const nb = new THREE.Mesh(new THREE.PlaneGeometry(BOARD.w, BOARD.h), new THREE.MeshStandardMaterial({ map: boardTex, emissiveMap: boardTex, emissive: 0xffffff, emissiveIntensity: 0.26, roughness: 0.85 }));
+    nb.rotation.y = -Math.PI / 2; add(nb, BOARD.x - 0.07, BOARD.y, BOARD.z);
+    add(box(0.05, BOARD.h + 0.12, BOARD.w + 0.12, steel), BOARD.x - 0.02, BOARD.y, BOARD.z);
+    add(box(0.07, 0.05, 2.3, steel), BOARD.x - 0.16, BOARD.y + BOARD.h / 2 + 0.2, BOARD.z);
+    add(new THREE.Mesh(new THREE.BoxGeometry(0.02, 0.01, 2.2), new THREE.MeshBasicMaterial({ color: new THREE.Color(1.0, 0.74, 0.46).multiplyScalar(1.1) })), BOARD.x - 0.19, BOARD.y + BOARD.h / 2 + 0.175, BOARD.z);
+    const bp = new THREE.Mesh(poolGeo, poolMat); bp.rotation.x = -Math.PI / 2; bp.scale.set(0.5, 0.9, 1); bp.position.set(BOARD.x - 0.9, 0.006, BOARD.z); scene.add(bp);
+
+    // the entrance door, and a small desk beside it (Contact)
+    for (const s of [-1, 1]) add(box(0.08, 2.2, 0.12, steel), DOOR_X + s * 0.53, 1.1, HUB.end - 0.05);
+    add(box(1.14, 0.08, 0.12, steel), DOOR_X, 2.24, HUB.end - 0.05);
+    add(new THREE.Mesh(new RoundedBoxGeometry(0.98, 2.12, 0.05, 2, 0.01), steel), DOOR_X, 1.07, HUB.end - 0.03);
+    add(box(0.7, 0.04, 0.05, brass), DOOR_X, 1.02, HUB.end - 0.08);
+    add(box(1.3, 0.04, 0.6, boardMat), DESK.x, 0.76, DESK.z, true);
+    for (const sx of [-1, 1]) for (const sz of [-1, 1]) add(box(0.04, 0.74, 0.04, steel), DESK.x + sx * 0.6, 0.37, DESK.z + sz * 0.26, true);
+    add(box(1.2, 0.36, 0.02, steel), DESK.x, 0.54, DESK.z + 0.27);
+    add(box(0.32, 0.05, 0.24, boardMat), DESK.x - 0.4, 0.805, DESK.z + 0.04, true);
+    add(new THREE.Mesh(new THREE.CylinderGeometry(0.06, 0.07, 0.02, 16), steel), DESK.x + 0.46, 0.79, DESK.z + 0.06, true);
+    const arm = add(new THREE.Mesh(new THREE.CylinderGeometry(0.008, 0.008, 0.42, 6), steel), DESK.x + 0.44, 1.0, DESK.z + 0.06, true); arm.rotation.z = 0.12;
+    const dshade = add(new THREE.Mesh(new THREE.CylinderGeometry(0.03, 0.09, 0.12, 16, 1, true), shadeMat), DESK.x + 0.36, 1.2, DESK.z + 0.02, true); dshade.rotation.z = 0.45;
+    add(new THREE.Mesh(lampBulbGeo, bulbMat), DESK.x + 0.35, 1.16, DESK.z + 0.02);
+    const dpool = new THREE.Mesh(poolGeo, poolMat); dpool.rotation.x = -Math.PI / 2; dpool.scale.set(0.3, 0.2, 1); dpool.position.set(DESK.x + 0.05, 0.782, DESK.z); scene.add(dpool);
+    const cardTex = canvasTex(512, 300, (g, W, H) => {
+      g.fillStyle = '#cbbfaa'; g.fillRect(0, 0, W, H);
+      g.strokeStyle = 'rgba(26,20,14,0.3)'; g.lineWidth = 3; g.strokeRect(14, 14, W - 28, H - 28);
+      g.textAlign = 'left'; g.textBaseline = 'alphabetic';
+      serif(g, 62); g.fillStyle = '#1a140e'; g.fillText(CONTENT.desk.name, 36, 112);
+      mono(g, 25); g.fillStyle = 'rgba(26,20,14,0.82)'; g.fillText(CONTENT.desk.email, 36, 178);
+      mono(g, 18); g.letterSpacing = '3px'; g.fillStyle = 'rgba(26,20,14,0.55)'; g.fillText(CONTENT.desk.note.toUpperCase(), 36, 240); g.letterSpacing = '0px';
+    });
+    const card = new THREE.Mesh(new THREE.PlaneGeometry(0.4, 0.235), new THREE.MeshStandardMaterial({ map: cardTex, emissiveMap: cardTex, emissive: 0xffffff, emissiveIntensity: 0.35, roughness: 0.8 }));
+    card.rotation.set(-0.5, Math.PI, 0, 'YXZ'); add(card, DESK.x - 0.02, 0.86, DESK.z - 0.12);
+
+    // a few crates along the left wall: it is a storeroom
+    const crate = (w, h, d, x, y, z, r) => { const m = add(box(w, h, d, boardMat), x, y, z, true); m.rotation.y = r; };
+    crate(0.8, 0.8, 0.8, HUB.x0 + 0.6, 0.4, 14.4, 0.08);
+    crate(0.6, 0.55, 0.6, HUB.x0 + 0.62, 1.075, 14.45, -0.1);
+    crate(1.2, 0.14, 1.0, HUB.x0 + 0.8, 0.07, 25.2, 0.04);
+    crate(1.0, 0.6, 0.8, HUB.x0 + 0.8, 0.44, 25.2, -0.03);
+
+    // three pendants down the middle of the room
+    for (const z of [13.8, 19.6, 25.4]) pendant(HCX, z, 3.75, HUB.h);
+  }
+
+  // hub lights: 5. the key spot on the bays (the hub's shadow caster), 6. one practical lamp. It moves between real
+  // lamps as you walk: inside bay 01 (the aisle's glow through the doorway), the board's picture light, the desk
+  // lamp, and whichever shutter you knock on. Changes of place happen while it is faded out.
+  const hubKey = new THREE.SpotLight(0xffc98a, 260, 0, 0.92, 0.85, 2);
+  hubKey.position.set(HCX - 0.4, 4.45, 15.6);
+  hubKey.target.position.set(HCX - 0.4, 0.9, HUB.z);
+  hubKey.shadow.mapSize.set(phone ? 512 : 1024, phone ? 512 : 1024);
+  hubKey.shadow.bias = -0.0005; hubKey.shadow.normalBias = 0.02;
+  hubKey.shadow.camera.near = 1; hubKey.shadow.camera.far = 16;
+  scene.add(hubKey, hubKey.target);
+  const shutterLamp = new THREE.PointLight(0xffb066, 0, 0, 2);
+  scene.add(shutterLamp);
+
+  const LAMP_BASE = new THREE.Color(1.0, 0.78, 0.5), CONE_BASE = new THREE.Color(1.0, 0.7, 0.4);
+  let lampOwner = -1;
+  function applyLamp(i) {
+    const L = lamps[i], v = Math.max(L.v, L.h * 0.45);
+    L.bulbM.color.copy(LAMP_BASE).multiplyScalar(0.35 + 5.65 * v);
+    L.coneM.uniforms.uColor.value.copy(CONE_BASE).multiplyScalar(0.15 + 0.85 * v);
+    L.poolM.opacity = 0.05 + 0.29 * v;
+  }
+  const PRACTICALS = [
+    { pos: new THREE.Vector3(0, 2.3, 8.4), i: 16 },                                 // just inside bay 01
+    { pos: new THREE.Vector3(BOARD.x - 0.7, BOARD.y + BOARD.h / 2 + 0.5, BOARD.z), i: 4.2 }, // the board's picture light
+    { pos: new THREE.Vector3(DESK.x + 0.7, 1.75, DESK.z - 0.7), i: 4.5 },          // the desk lamp
+  ];
+  const practicalOf = [0, 0, 1, 2]; // hub stop -> practical
+  lamps.forEach((_, i) => applyLamp(i));
+
   // ------------------------------------------------------------ camera shots
-  // pos, look, fov. Phone gets its own framing (m, ml) for the close shots.
+  // pos, look, fov. Phone gets its own framing (m, ml, mf) where the wide shots need it.
   const bayShot = (z) => ({ p: [0.12, PY + 0.02, z], l: [PX, PY, z], f: 40, m: [1.05, PY + 0.1, z], ml: [PX, PY + 0.12, z] });
   const SHOTS = {
+    // World 01
     hero: { p: [-0.3, 1.65, 7.6], l: [0.35, 1.9, -30], f: 50 },
     heroDrift: { p: [-0.3, 1.62, 5.4], l: [0.35, 1.9, -30], f: 50 },
     bayFar: { p: [1.05, 1.72, -0.2], l: [PX, 1.5, -4.2], f: 46, m: [1.05, 1.72, -0.6], ml: [PX, 1.4, -5.2] },
@@ -765,16 +1180,32 @@ async function start(THREE, RoundedBoxGeometry, Lenis) {
     tgFar: { p: [-0.75, 1.82, heroZ + 4.4], l: [HP.x, HP.y, heroZ], f: 44 },
     tgClose: { p: [0.42, HP.y + 0.04, heroZ + 0.28], l: [HP.x, HP.y - 0.01, heroZ], f: 36, m: [-0.05, HP.y + 0.05, heroZ + 0.3] },
     tgClose2: { p: [0.56, HP.y + 0.03, heroZ + 0.12], l: [HP.x, HP.y - 0.01, heroZ - 0.02], f: 35, m: [0.05, HP.y + 0.04, heroZ + 0.14] },
-    how: { p: [0.35, 0.7, -23], l: [-0.3, 2.9, -48], f: 56 },
-    how2: { p: [0.3, 0.78, -27.5], l: [-0.3, 2.9, -50], f: 56 },
     door: { p: [0, 1.65, DOOR_Z + 14], l: [0, 1.5, DOOR_Z], f: 48 },
     door2: { p: [0, 1.6, DOOR_Z + 8.5], l: [0, 1.4, DOOR_Z], f: 44 },
+    // the hub: walk in from the entrance, face the bays, turn to the board, then to the desk by the door
+    hHero: { p: [HCX, 1.72, 28.6], l: [HCX + 0.2, 2.05, HUB.z], f: 50, m: [HCX, 1.85, 29.2], ml: [HCX, 2.0, HUB.z], mf: 74 },
+    hDrift: { p: [HCX - 0.1, 1.68, 26.8], l: [HCX, 1.95, HUB.z], f: 50, m: [HCX, 1.8, 28.4], ml: [HCX, 1.85, HUB.z], mf: 76 },
+    worlds: { p: [3.85, 1.62, 23.2], l: [3.85, 1.45, HUB.z], f: 50, m: [HCX, 1.75, 26.6], ml: [HCX, 1.45, HUB.z], mf: 78 },
+    how: { p: [6.1, 1.64, 20.7], l: [BOARD.x, 1.62, BOARD.z], f: 50, m: [4.9, 1.8, BOARD.z], ml: [BOARD.x, 1.55, BOARD.z], mf: 68 },
+    how2: { p: [6.5, 1.62, 20.3], l: [BOARD.x, 1.66, BOARD.z], f: 50, m: [5.3, 1.78, BOARD.z], ml: [BOARD.x, 1.58, BOARD.z], mf: 68 },
+    contact: { p: [4.9, 1.72, 25.0], l: [DESK.x + 0.2, 0.98, HUB.end], f: 48, m: [5.6, 1.9, 25.4], ml: [DESK.x, 0.92, HUB.end], mf: 66 },
+    contact2: { p: [5.2, 1.62, 25.8], l: [DESK.x + 0.15, 0.95, HUB.end], f: 46, m: [5.75, 1.82, 26.0], ml: [DESK.x, 0.9, HUB.end], mf: 64 },
+    // flights through bay 01
+    doorIn: { p: [0, 1.6, 14.4], l: [0, 1.56, 2], f: 50 },
+    doorOut: { p: [0.25, 1.62, 15.2], l: [0.5, 1.5, 3], f: 50 },
   };
+  // sealed bays: the shutter sits right of centre, its plate hangs on the wall to its left
+  const sealShot = (i) => ({ p: [BAYS_X[i] - 0.9, 1.58, 15.0], l: [BAYS_X[i] - 0.9, 1.42, HUB.z], f: 42, m: [BAYS_X[i], 1.72, 16.4], ml: [BAYS_X[i], 1.3, HUB.z], mf: 56 });
   const shotVals = (s) => {
     const p = phone && s.m ? s.m : s.p, l = phone && s.ml ? s.ml : s.l;
-    return { px: p[0], py: p[1], pz: p[2], tx: l[0], ty: l[1], tz: l[2], fov: phone ? Math.min(72, s.f * 1.32) : s.f };
+    return { px: p[0], py: p[1], pz: p[2], tx: l[0], ty: l[1], tz: l[2], fov: phone ? (s.mf || Math.min(72, s.f * 1.32)) : s.f };
   };
-  const cam = shotVals(SHOTS.hero);
+  const SEAL_SHOTS = BAYS_X.map((_, i) => (i ? shotVals(sealShot(i)) : null));
+  const cam = shotVals(app.view === 'world' ? SHOTS.hero : SHOTS.hHero);
+  const fly = { ...cam };   // the camera during a flight between views
+  const eff = { ...cam };   // what the camera actually showed last frame, before parallax
+  let flying = false;
+  const FOG = { hub: phone ? 0.04 : 0.032, world: phone ? 0.05 : 0.042 };
 
   // where each beat sits inside its stop (fractions of the stop's scroll length)
   const BAY_KEYS = { arrive: 0.14, holds: [[0.14, 0.34], [0.46, 0.64], [0.76, 1]] };
@@ -789,33 +1220,88 @@ async function start(THREE, RoundedBoxGeometry, Lenis) {
     gsap.ticker.lagSmoothing(0);
   }
   const goTo = (y, dur = 1.6) => { if (lenis) lenis.scrollTo(y, { duration: dur }); else scrollTo(0, y); };
+  const jump = (y) => { if (lenis) lenis.scrollTo(y, { immediate: true, force: true }); scrollTo(0, y); };
+  app.goTo = (y) => goTo(y);
 
-  const stops = [...document.querySelectorAll('.stop')];
+  let stops = [];
   const geo = { top: [], end: [], holdY: [] };
-  document.querySelectorAll('a[href^="#"]').forEach((a) => a.addEventListener('click', (e) => {
-    const el = document.querySelector(a.getAttribute('href'));
-    if (!el) return;
-    e.preventDefault();
+  const worldsY = () => geo.top[1] + 0.25 * (geo.end[1] - geo.top[1]);
+  // the resting scroll for a section of the current view
+  function yFor(id) {
+    const el = document.getElementById(id);
+    if (!el) return 0;
+    if (id === 'worlds') return worldsY();
+    if (id === 'tg-stations') return geo.holdY[0];
     let y = el.getBoundingClientRect().top + scrollY;
-    if (el.id === 'build') y = geo.holdY[0];
-    if (el.id === 'translation-guard') y += (el.offsetHeight - innerHeight) * 0.3;
-    goTo(y);
-    const f = el.querySelector('h1, h2'); if (f) { f.setAttribute('tabindex', '-1'); f.focus({ preventScroll: true }); }
-  }));
+    if (id === 'tg-lock') y += (el.offsetHeight - innerHeight) * 0.3;
+    return y;
+  }
 
-  let camTL = null, camST = null, sigTL = null, sigST = null, cardST = null, reducedKeys = [], exits = [];
+  // section links inside a view scroll; route links (#/...) are left to the hash router
+  document.addEventListener('click', (e) => {
+    const a = e.target.closest && e.target.closest('a[href^="#"]');
+    if (!a) return;
+    const href = a.getAttribute('href');
+    if (href === '#main') return;
+    if (href.startsWith('#/')) {
+      const target = href === '#/translation-guard' ? 'world' : 'hub';
+      if (target === app.route && !flying) {
+        e.preventDefault();
+        if (target === 'hub' && app.pendingBay > 0) { const b = app.pendingBay; app.pendingBay = -1; goTo(worldsY(), 1); openSealed(b, true); }
+      }
+      return;
+    }
+    const el = document.getElementById(href.slice(1));
+    if (!el || !el.closest('.view') || el.closest('.view').hidden) return;
+    e.preventDefault();
+    if (sealedIdx >= 0) closeSealed(false, 'link');
+    goTo(yFor(el.id));
+    focusQuiet(el.querySelector('h1, h2'));
+  });
+
+  let camTL = null, camST = null, sigST = null, cardST = null, reducedKeys = [], exits = [];
   const cards = [...document.querySelectorAll('.card')];
+  const stationEls = [...document.querySelectorAll('[data-station]')];
+  const stationLabel = document.querySelector('[data-station-label]');
   let activeCard = -1;
-  const setCard = (i) => { if (i === activeCard) return; activeCard = i; cards.forEach((c, k) => c.classList.toggle('is-active', k === i)); };
+  const setStation = () => {
+    const inStations = app.view === 'world' && curMark === 1;
+    stationLabel.textContent = inStations ? `Station ${activeCard + 1}/3` : 'Stations';
+  };
+  const setCard = (i) => {
+    if (i === activeCard) return;
+    activeCard = i;
+    cards.forEach((c, k) => c.classList.toggle('is-active', k === i));
+    stationEls.forEach((el) => { el.textContent = `Station ${i + 1}/3`; });
+    setStation();
+  };
+
+  // the signature move, scrubbed across the pinned lock stop (layout-free, built once)
+  const sigTL = gsap.timeline({ paused: true, defaults: { ease: 'none' } });
+  sigTL
+    .fromTo(sig, { scan: 0 }, { scan: 1, duration: 0.2 }, 0.06)
+    .fromTo(sig, { over: 0 }, { over: 1, duration: 0.12, ease: 'power1.inOut' }, 0.33)
+    .fromTo(sig, { drop: 0 }, { drop: 1, duration: 0.06, ease: 'power3.in' }, 0.47)
+    .fromTo(sig, { settle: 0 }, { settle: 1, duration: 0.03 }, 0.53)
+    .fromTo(sig, { shackle: 0 }, { shackle: 1, duration: 0.045, ease: 'power2.inOut' }, 0.56)
+    .fromTo(sig, { restore: 0 }, { restore: 1, duration: 0.1, ease: 'power1.inOut' }, 0.61)
+    .fromTo(sig, { sku: 0 }, { sku: 1, duration: 0.06 }, 0.76)
+    .set({}, {}, 1);
+  sigTL.progress(0);
 
   function build() {
-    [camTL, camST, sigTL, sigST, cardST].forEach((x) => x && x.kill());
+    [camTL, camST, sigST, cardST].forEach((x) => x && x.kill());
+    camTL = camST = sigST = cardST = null;
     exits.forEach((t) => { t.scrollTrigger && t.scrollTrigger.kill(); t.kill(); }); exits = [];
+    const v = app.view;
+    stops = [...viewEls[v].querySelectorAll('.stop')];
+    marks = [...document.querySelectorAll(`.timeline__marks[data-for="${v}"] a`)];
+    curMark = -1;
+    gsap.set(viewEls[v].querySelectorAll('.stop__text, .facts'), { clearProps: 'opacity,visibility,transform' });
     if (!reduced) {
       // words leave as their stop ends, so they never sit on the bright part of the next shot
       stops.slice(0, -1).forEach((stop) => {
         const text = stop.querySelectorAll('.stop__text, .facts');
-        gsap.set(text, { clearProps: 'opacity,visibility,transform' });
         exits.push(gsap.fromTo(text, { autoAlpha: 1, y: 0 }, {
           autoAlpha: 0, y: -48, ease: 'power1.in',
           scrollTrigger: { trigger: stop, start: 'bottom bottom', end: 'bottom 62%', scrub: true },
@@ -828,22 +1314,35 @@ async function start(THREE, RoundedBoxGeometry, Lenis) {
     geo.top = top; geo.end = end;
     const L1 = end[1] - top[1], L2 = end[2] - top[2];
     const at1 = (f) => top[1] + f * L1;
-    const H = BAY_KEYS.holds;
-    geo.holdY = H.map(([a, b]) => at1(a + (b - a) * 0.4));
-    const keys = [
-      [0, SHOTS.hero], [end[0], SHOTS.heroDrift],
-      [top[1], SHOTS.bayFar],
-      [at1(H[0][0]), SHOTS.bay0], [at1(H[0][1]), SHOTS.bay0],
-      [at1(H[1][0]), SHOTS.bay1], [at1(H[1][1]), SHOTS.bay1],
-      [at1(H[2][0]), SHOTS.bay2], [end[1], SHOTS.bay2],
-      [top[2], SHOTS.tgFar], [top[2] + 0.26 * L2, SHOTS.tgClose], [end[2], SHOTS.tgClose2],
-      [top[3], SHOTS.how], [end[3], SHOTS.how2],
-      [top[4], SHOTS.door], [max, SHOTS.door2],
-    ].map(([px, s]) => [Math.min(1, Math.max(0, px / max)), s]);
-    reducedKeys = [[0, 0], [top[1], 3], [at1(0.4), 5], [at1(0.7), 7], [top[2], 10], [top[3], 12], [top[4], 14]].map(([px, k]) => [px, keys[k][0]]);
+    let keys;
+    if (v === 'world') {
+      const H = BAY_KEYS.holds;
+      geo.holdY = H.map(([a, b]) => at1(a + (b - a) * 0.4));
+      keys = [
+        [0, SHOTS.hero], [end[0], SHOTS.heroDrift],
+        [top[1], SHOTS.bayFar],
+        [at1(H[0][0]), SHOTS.bay0], [at1(H[0][1]), SHOTS.bay0],
+        [at1(H[1][0]), SHOTS.bay1], [at1(H[1][1]), SHOTS.bay1],
+        [at1(H[2][0]), SHOTS.bay2], [end[1], SHOTS.bay2],
+        [top[2], SHOTS.tgFar], [top[2] + 0.26 * L2, SHOTS.tgClose], [end[2], SHOTS.tgClose2],
+        [top[3], SHOTS.door], [max, SHOTS.door2],
+      ];
+      reducedKeys = [[0, 0], [top[1], 3], [at1(0.4), 5], [at1(0.7), 7], [top[2], 10], [top[3], 12]];
+    } else {
+      geo.holdY = [];
+      keys = [
+        [0, SHOTS.hHero], [end[0], SHOTS.hDrift],
+        [top[1], SHOTS.worlds], [end[1], SHOTS.worlds],
+        [top[2], SHOTS.how], [end[2], SHOTS.how2],
+        [top[3], SHOTS.contact], [max, SHOTS.contact2],
+      ];
+      reducedKeys = [[0, 0], [top[1], 2], [top[2], 4], [top[3], 6]];
+    }
+    keys = keys.map(([px, s]) => [Math.min(1, Math.max(0, px / max)), s]);
+    reducedKeys = reducedKeys.map(([px, k]) => [px, keys[k][0]]);
 
     camTL = gsap.timeline({ paused: true, defaults: { ease: 'sine.inOut' } });
-    Object.assign(cam, shotVals(SHOTS.hero));
+    Object.assign(cam, shotVals(keys[0][1]));
     for (let i = 1; i < keys.length; i++) {
       const [t0, a] = keys[i - 1], [t1, b] = keys[i];
       if (t1 - t0 <= 0) continue;
@@ -851,22 +1350,12 @@ async function start(THREE, RoundedBoxGeometry, Lenis) {
     }
     camTL.set({}, {}, 1); // timeline spans exactly 0..1 of the page
 
-    // signature: scrubbed across the pinned Translation Guard stop
-    sigTL = gsap.timeline({ paused: true, defaults: { ease: 'none' } });
-    sigTL
-      .fromTo(sig, { scan: 0 }, { scan: 1, duration: 0.2 }, 0.06)
-      .fromTo(sig, { over: 0 }, { over: 1, duration: 0.12, ease: 'power1.inOut' }, 0.33)
-      .fromTo(sig, { drop: 0 }, { drop: 1, duration: 0.06, ease: 'power3.in' }, 0.47)
-      .fromTo(sig, { settle: 0 }, { settle: 1, duration: 0.03 }, 0.53)
-      .fromTo(sig, { shackle: 0 }, { shackle: 1, duration: 0.045, ease: 'power2.inOut' }, 0.56)
-      .fromTo(sig, { restore: 0 }, { restore: 1, duration: 0.1, ease: 'power1.inOut' }, 0.61)
-      .fromTo(sig, { sku: 0 }, { sku: 1, duration: 0.06 }, 0.76)
-      .set({}, {}, 1);
-
-    cardST = ScrollTrigger.create({
-      trigger: stops[1], start: 'top top', end: 'bottom bottom',
-      onUpdate: (self) => setCard(cardFor(self.progress)),
-    });
+    if (v === 'world') {
+      cardST = ScrollTrigger.create({
+        trigger: stops[1], start: 'top top', end: 'bottom bottom',
+        onUpdate: (self) => setCard(cardFor(self.progress)),
+      });
+    }
     if (reduced) {
       // no flights: the camera and the plate jump to each stop's resting state
       camST = ScrollTrigger.create({
@@ -877,23 +1366,35 @@ async function start(THREE, RoundedBoxGeometry, Lenis) {
           camTL.progress(t);
         },
       });
-      sigST = ScrollTrigger.create({
+      if (v === 'world') sigST = ScrollTrigger.create({
         trigger: stops[2], start: 'top top', end: 'bottom bottom',
         onUpdate: (self) => sigTL.progress(self.progress < 0.5 ? 0.72 : 1),
       });
-      camTL.progress(0); sigTL.progress(0);
+      camTL.progress(0);
     } else {
       camST = ScrollTrigger.create({ animation: camTL, start: 0, end: 'max', scrub: 0.9 });
-      sigST = ScrollTrigger.create({ animation: sigTL, trigger: stops[2], start: 'top top', end: 'bottom bottom', scrub: 0.6 });
+      if (v === 'world') sigST = ScrollTrigger.create({ animation: sigTL, trigger: stops[2], start: 'top top', end: 'bottom bottom', scrub: 0.6 });
     }
     ScrollTrigger.refresh();
     if (reduced) camST.vars.onUpdate();
     if (cardST) setCard(cardFor(cardST.progress));
   }
+  // jump the scrubbed timelines to wherever the scroll is now (after a cut)
+  function settle() {
+    ScrollTrigger.update();
+    for (const st of [camST, sigST]) {
+      if (!st) continue;
+      const tw = st.getTween && st.getTween();
+      if (tw) tw.progress(1);
+      if (st.animation) st.animation.progress(st.progress);
+    }
+    if (reduced && camST) camST.vars.onUpdate();
+    if (reduced && sigST) sigST.vars.onUpdate(sigST);
+  }
 
-  // nav progress + current mark
+  // nav progress + current mark (the bar always shows the current view's stops)
   const fill = document.getElementById('timeline-fill');
-  const marks = [...document.querySelectorAll('.timeline__marks a')];
+  let marks = [];
   let curMark = -1;
   ScrollTrigger.create({
     start: 0, end: 'max',
@@ -901,13 +1402,18 @@ async function start(THREE, RoundedBoxGeometry, Lenis) {
       fill.style.transform = `scaleX(${self.progress.toFixed(4)})`;
       const y = scrollY + innerHeight * 0.5;
       let m = 0; stops.forEach((s, i) => { if (y >= s.offsetTop) m = i; });
-      if (m !== curMark) { curMark = m; marks.forEach((a, i) => a.classList.toggle('is-current', i === m)); }
+      if (m !== curMark) {
+        curMark = m;
+        marks.forEach((a, i) => { a.classList.toggle('is-current', i === m); if (i === m) a.setAttribute('aria-current', 'step'); else a.removeAttribute('aria-current'); });
+        setStation();
+      }
     },
   });
 
   // ------------------------------------------------------------- pointer
   const par = { x: 0, y: 0, tx: 0, ty: 0 };
-  if (!reduced && matchMedia('(pointer: fine)').matches) {
+  const finePointer = matchMedia('(pointer: fine)').matches;
+  if (!reduced && finePointer) {
     addEventListener('pointermove', (e) => { par.tx = (e.clientX / innerWidth - 0.5) * 0.16; par.ty = (e.clientY / innerHeight - 0.5) * -0.08; }, { passive: true });
   }
 
@@ -951,6 +1457,7 @@ async function start(THREE, RoundedBoxGeometry, Lenis) {
     panels.forEach((el) => { el.style.setProperty('--pw', `${panelW}px`); el.style.aspectRatio = `${PANEL.w} / ${PANEL.h}`; });
   }
   function powerAt() {
+    if (app.view !== 'world') return 0;
     const y = scrollY, vh = innerHeight, top = geo.top[1], end = geo.end[1];
     if (top === undefined) return 0;
     if (reduced) return (y + vh * 0.5 >= top && y + vh * 0.5 < geo.top[2]) ? 1 : 0;
@@ -997,9 +1504,200 @@ async function start(THREE, RoundedBoxGeometry, Lenis) {
   }
   // keyboard: focusing a key in a panel you are not looking at brings the camera to it
   panels.forEach((el, i) => el.addEventListener('focusin', () => {
+    if (app.view !== 'world' || flying) return;
     const y = geo.holdY[i];
     if (y !== undefined && Math.abs(scrollY - y) > innerHeight * 0.15) goTo(y, 1.2);
   }));
+
+  // ------------------------------------------------------------- sealed bays (3D side)
+  // Knock on a shutter: the camera dollies to it, the curtain rattles, its lamp warms, the plate shows.
+  const seal = { k: 0, cur: { ...cam }, y: 0, placed: '' };
+  const sealXY = new Float64Array(2);
+  function warm(i, on) {
+    const L = lamps[i];
+    if (on) lampOwner = i;
+    gsap.to(L, { v: on ? 1 : 0, duration: reduced ? 0 : on ? 0.9 : 0.5, ease: on ? 'power2.out' : 'power1.in', overwrite: true,
+      onUpdate: () => { applyLamp(i); force = true; } });
+    if (reduced) applyLamp(i);
+  }
+  function rattle(i) {
+    const g = shutters[i];
+    if (!g || reduced) return;
+    gsap.killTweensOf(g.position);
+    gsap.fromTo(g.position, { y: 0, x: BAYS_X[i] }, {
+      keyframes: { y: [0, 0.05, -0.003, 0.024, 0, 0.009, 0], x: [BAYS_X[i], BAYS_X[i] + 0.006, BAYS_X[i] - 0.005, BAYS_X[i] + 0.003, BAYS_X[i]] },
+      duration: 0.75, ease: 'none', delay: 0.35, onUpdate: () => { force = true; },
+    });
+  }
+  app.onSealed = (i, prev) => {
+    if (app.view !== 'hub') return;
+    seal.y = scrollY; seal.placed = '';
+    const target = SEAL_SHOTS[i];
+    if (prev > 0 && prev !== i) warm(prev, false);
+    if (seal.k > 0.01) gsap.to(seal.cur, { ...target, duration: reduced ? 0 : 0.9, ease: 'power2.inOut', overwrite: true });
+    else Object.assign(seal.cur, target);
+    gsap.to(seal, { k: 1, duration: reduced ? 0 : 1.1, ease: 'power2.inOut', overwrite: true, onUpdate: () => { force = true; } });
+    warm(i, true);
+    rattle(i);
+  };
+  app.onUnsealed = (i, reason) => {
+    warm(i, false);
+    if (reason === 'route') { gsap.killTweensOf(seal); seal.k = 0; return; }
+    gsap.to(seal, { k: 0, duration: reduced ? 0 : 0.9, ease: 'power2.inOut', overwrite: true, onUpdate: () => { force = true; } });
+    const wy = worldsY();
+    const inWorlds = scrollY > geo.top[1] - innerHeight * 0.2 && scrollY < geo.end[1];
+    if ((reason === 'esc' || reason === 'close') && !inWorlds) goTo(wy, 1.1);
+  };
+  // scrolling (wheel, touch, keys) closes the plate and hands the camera back to the scroll
+  const scrollClose = () => { if (sealedIdx >= 0 && app.view === 'hub') closeSealed(false, 'scroll'); };
+  addEventListener('wheel', (e) => { if (Math.abs(e.deltaY) > 2) scrollClose(); }, { passive: true });
+  addEventListener('touchmove', scrollClose, { passive: true });
+  addEventListener('keydown', (e) => { if (['ArrowDown', 'ArrowUp', 'PageDown', 'PageUp', 'Home', 'End'].includes(e.key)) scrollClose(); });
+  // the practical lamp: where it is and how bright, as a function of scroll (and of a knocked shutter)
+  const lastLamp = { i: -1, x: NaN };
+  function updatePractical() {
+    let p = PRACTICALS[0], inten = 0;
+    if (flying) inten = p.i;
+    else if (app.view === 'hub' && geo.top[3] !== undefined) {
+      const y = scrollY, w = [[geo.end[1], geo.top[2]], [geo.end[2], geo.top[3]]];
+      let idx = 0, f = 1;
+      if (y >= w[1][1]) idx = 2;
+      else if (y > w[1][0]) { const t = (y - w[1][0]) / (w[1][1] - w[1][0]); idx = t < 0.5 ? 1 : 2; f = Math.abs(Math.cos(Math.PI * t)); }
+      else if (y >= w[0][1]) idx = 1;
+      else if (y > w[0][0]) { const t = (y - w[0][0]) / (w[0][1] - w[0][0]); idx = t < 0.5 ? 0 : 1; f = Math.abs(Math.cos(Math.PI * t)); }
+      p = PRACTICALS[idx]; inten = p.i * f;
+      const L = lampOwner > 0 ? lamps[lampOwner] : null;
+      if (L && L.v > 0.001) { // crossfade through dark to the knocked shutter's lamp
+        if (L.v < 0.5) inten *= 1 - 2 * L.v;
+        else { p = L; inten = 16 * (2 * L.v - 1); }
+      }
+    }
+    if (inten === lastLamp.i && p.pos.x === lastLamp.x) return false;
+    shutterLamp.position.copy(p.pos); shutterLamp.intensity = inten;
+    lastLamp.i = inten; lastLamp.x = p.pos.x;
+    return true;
+  }
+  function placeSealed() {
+    if (phone) { sealedEl.classList.add('is-placed'); return; }
+    const i = sealedIdx;
+    camera.updateMatrixWorld();
+    if (!projectTo(camera, BAYS_X[i] - OPEN.w / 2 - 0.14, 1.42, HUB.front, canvas.clientWidth, canvas.clientHeight, sealXY, 0)) return;
+    const x = Math.max(sealedEl.offsetWidth + 16, sealXY[0]);
+    const y = Math.min(Math.max(sealXY[1], sealedEl.offsetHeight / 2 + 80), innerHeight - sealedEl.offsetHeight / 2 - 16);
+    const t = `translate3d(${x.toFixed(1)}px, ${y.toFixed(1)}px, 0) translate(-100%, -50%)`;
+    if (t !== seal.placed) { sealedEl.style.transform = t; seal.placed = t; }
+    sealedEl.classList.add('is-placed');
+  }
+  // keyboard: tabbing into the bay list brings the camera to the bays
+  bayList.addEventListener('focusin', () => {
+    if (app.view !== 'hub' || flying) return;
+    const inWorlds = scrollY > geo.top[1] - innerHeight * 0.2 && scrollY < geo.end[1];
+    if (!inWorlds) goTo(worldsY(), 1.1);
+  });
+  // hovering a row in the map warms that bay's lamp a little
+  bayRows.forEach((row, i) => {
+    const on = (h) => () => { gsap.to(lamps[i], { h, duration: 0.35, overwrite: 'auto', onUpdate: () => { applyLamp(i); force = true; } }); };
+    row.addEventListener('pointerenter', on(1)); row.addEventListener('pointerleave', on(0));
+    row.addEventListener('focus', on(1)); row.addEventListener('blur', on(0));
+  });
+
+  // the bays in the 3D wall are an enhancement over the DOM list: click or tap them too
+  const ray = new THREE.Raycaster(), ndc = new THREE.Vector2();
+  function pick(e) {
+    if (app.view !== 'hub' || flying) return -1;
+    ndc.set((e.clientX / innerWidth) * 2 - 1, -(e.clientY / innerHeight) * 2 + 1);
+    ray.setFromCamera(ndc, camera);
+    const hit = ray.intersectObjects(hubHits, false)[0];
+    return hit && hit.object.userData.bay !== undefined ? hit.object.userData.bay : -1;
+  }
+  const UI = 'a, button, input, .stop__text, .topbar, .sealed, .facts, .panel, .footer';
+  document.addEventListener('click', (e) => {
+    if (app.view !== 'hub' || (e.target.closest && e.target.closest(UI))) return;
+    const b = pick(e);
+    if (b === 0) { location.hash = '#/translation-guard'; return; }
+    if (b > 0) { if (b === sealedIdx) closeSealed(false); else openSealed(b, false); return; }
+    if (sealedIdx >= 0) closeSealed(false, 'click');
+  });
+  if (finePointer) {
+    let hot = false, queued = null;
+    addEventListener('pointermove', (e) => {
+      if (queued) { queued = e; return; }
+      queued = e;
+      requestAnimationFrame(() => {
+        const ev = queued; queued = null;
+        const h = !(ev.target.closest && ev.target.closest(UI)) && pick(ev) >= 0;
+        if (h !== hot) { hot = h; root.classList.toggle('is-hot', h); }
+      });
+    }, { passive: true });
+  }
+
+  // ------------------------------------------------------------- flights between views
+  let shadowsOn = true;
+  function setShadows(v) { spot.castShadow = shadowsOn && v === 'world'; hubKey.castShadow = shadowsOn && v === 'hub'; }
+  // swap the DOM to view v and put the scroll (and the scrubbed camera) where that view should start
+  function cutTo(v, r, fromWorld) {
+    showView(v);
+    if (lenis) lenis.resize();
+    jump(0);
+    build();
+    let y = 0;
+    if (r && r.anchor) y = yFor(r.anchor.id);
+    else if (v === 'hub' && fromWorld) y = worldsY();
+    jump(y);
+    settle();
+    pv.forEach((s) => { s.m = ''; s.o = -1; });
+    force = true;
+    if (!flying) { scene.fog.density = FOG[v]; setShadows(v); }
+  }
+  function arrive(to, fromWorld) {
+    if (to === 'hub') {
+      sigTL.progress(0);
+      if (app.pendingBay > 0) { const b = app.pendingBay; app.pendingBay = -1; openSealed(b, true); }
+      else if (fromWorld) focusQuiet(bayRows[0]);
+    } else focusQuiet(viewEls.world.querySelector('h1'));
+    if (parseRoute().view !== app.view) onRoute(); // a route arrived mid-flight
+  }
+  app.transition = (r) => {
+    if (flying) return; // arrive() reconciles
+    const from = app.view, to = r.view;
+    if (to === from) { if (r.anchor) goTo(yFor(r.anchor.id)); return; }
+    app.route = to;
+    Object.assign(fly, eff);
+    if (sealedIdx >= 0) closeSealed(false, 'route');
+    if (reduced) { cutTo(to, r, from === 'world'); arrive(to, from === 'world'); return; }
+    flying = true;
+    root.classList.add('is-flying');
+    if (lenis) lenis.stop();
+    const live = (k) => () => cam[k]; // the landing pose is read from the new view's camera once it exists
+    const landing = Object.fromEntries(Object.keys(cam).map((k) => [k, live(k)]));
+    const tl = gsap.timeline({
+      onUpdate: () => { force = true; },
+      onComplete: () => {
+        flying = false;
+        root.classList.remove('is-flying');
+        if (lenis) lenis.start();
+        settle(); force = true;
+        arrive(to, from === 'world');
+      },
+    });
+    if (to === 'world') {
+      tl.to(fly, { ...shotVals(SHOTS.doorIn), duration: 1.15, ease: 'power2.in' })
+        .to(fly, { ...landing, duration: 1.05, ease: 'power2.out' })
+        .call(() => cutTo('world', r, false), null, 0.35)
+        .call(() => setShadows('world'), null, 1.2)
+        .to(scene.fog, { density: FOG.world, duration: 1.1, ease: 'none' }, 0.7);
+    } else {
+      const C = shotVals(SHOTS.hero);
+      const d = Math.abs(fly.pz - C.pz) + Math.abs(fly.px - C.px) + Math.abs(fly.tz - C.tz) * 0.05;
+      const t1 = d < 0.3 ? 0.05 : Math.min(1.6, 0.5 + d / 40);
+      tl.to(fly, { ...C, duration: t1, ease: 'power1.in' })
+        .to(fly, { ...shotVals(SHOTS.doorOut), duration: 0.8, ease: 'none' })
+        .to(fly, { ...landing, duration: 1.1, ease: 'power2.out' })
+        .call(() => cutTo('hub', r, true), null, 0.35)
+        .call(() => setShadows('hub'), null, t1 + 0.4)
+        .to(scene.fog, { density: FOG.hub, duration: 1.1, ease: 'none' }, t1);
+    }
+  };
 
   // ------------------------------------------------------------- framing
   function frame() {
@@ -1020,7 +1718,7 @@ async function start(THREE, RoundedBoxGeometry, Lenis) {
   function degrade() {
     renderer.setPixelRatio(1);
     renderer.shadowMap.enabled = false;
-    spot.castShadow = false;
+    shadowsOn = false; setShadows(app.view);
     scene.traverse((o) => { if (o.material) [].concat(o.material).forEach((m) => { m.needsUpdate = true; }); });
     frame();
     root.dataset.quality = 'low';
@@ -1041,30 +1739,45 @@ async function start(THREE, RoundedBoxGeometry, Lenis) {
   // ------------------------------------------------------------- loop
   const look = new THREE.Vector3();
   const last = { px: NaN, py: 0, pz: 0, tx: 0, ty: 0, tz: 0, fov: 0, power: -1, sk: -1 };
+  const CAM_KEYS = ['px', 'py', 'pz', 'tx', 'ty', 'tz', 'fov'];
   let force = true;
   function tick() {
     const now = performance.now();
     const measuring = guard(now);
-    const power = powerAt();
-    const still = geo.top[1] !== undefined && scrollY > geo.top[1] - innerHeight * 0.3 && scrollY < geo.end[1] + innerHeight * 0.2;
-    const k = still ? 0 : 1; // the camera holds steady at the bay, so the keys stay put under the pointer
+    const inWorld = app.view === 'world' && !flying;
+    const power = inWorld ? powerAt() : 0;
+    const still = (inWorld && geo.top[1] !== undefined && scrollY > geo.top[1] - innerHeight * 0.3 && scrollY < geo.end[1] + innerHeight * 0.2) || seal.k > 0.01;
+    const k = still ? 0 : 1; // the camera holds steady at the bay and at a shutter, so the keys stay put under the pointer
     par.x += (par.tx * k - par.x) * 0.06; par.y += (par.ty * k - par.y) * 0.06;
     let dirty = force || measuring || applySig();
+    if (updatePractical()) dirty = true;
     let moved = false;
-    const px = cam.px + par.x, py = cam.py + par.y;
-    if (px !== last.px || py !== last.py || cam.pz !== last.pz || cam.tx !== last.tx || cam.ty !== last.ty || cam.tz !== last.tz || cam.fov !== last.fov) {
-      camera.position.set(px, py, cam.pz);
-      look.set(cam.tx, cam.ty, cam.tz); camera.lookAt(look);
-      if (cam.fov !== last.fov) { camera.fov = cam.fov; camera.updateProjectionMatrix(); }
-      last.px = px; last.py = py; last.pz = cam.pz; last.tx = cam.tx; last.ty = cam.ty; last.tz = cam.tz; last.fov = cam.fov;
+    const src = flying ? fly : cam;
+    const sk2 = seal.k;
+    for (const key of CAM_KEYS) eff[key] = sk2 > 0 ? src[key] + (seal.cur[key] - src[key]) * sk2 : src[key];
+    const px = eff.px + par.x, py = eff.py + par.y;
+    if (px !== last.px || py !== last.py || eff.pz !== last.pz || eff.tx !== last.tx || eff.ty !== last.ty || eff.tz !== last.tz || eff.fov !== last.fov) {
+      camera.position.set(px, py, eff.pz);
+      look.set(eff.tx, eff.ty, eff.tz); camera.lookAt(look);
+      if (eff.fov !== last.fov) { camera.fov = eff.fov; camera.updateProjectionMatrix(); }
+      last.px = px; last.py = py; last.pz = eff.pz; last.tx = eff.tx; last.ty = eff.ty; last.tz = eff.tz; last.fov = eff.fov;
       dirty = moved = true;
     }
     const sk = power > 0 ? Math.round(scrollY) : -1;
     if (moved || force || power !== last.power || sk !== last.sk) { updatePanels(power); last.power = power; last.sk = sk; dirty = true; }
+    if (sealedIdx >= 0 && (moved || force || !sealedEl.classList.contains('is-placed'))) placeSealed();
     if (dirty) { renderer.render(scene, camera); force = false; }
   }
 
+  // first view: no flight on a direct load
+  scene.fog.density = FOG[app.view];
+  setShadows(app.view);
   build();
+  {
+    const r = parseRoute();
+    if (r.anchor && r.view === app.view) { jump(yFor(r.anchor.id)); }
+    settle();
+  }
   applySig();
   gsap.ticker.add(tick);
   tick(); // first frame compiles shaders
@@ -1082,7 +1795,11 @@ async function start(THREE, RoundedBoxGeometry, Lenis) {
   let rz;
   addEventListener('resize', () => {
     clearTimeout(rz);
-    rz = setTimeout(() => { frame(); build(); pv.forEach((s) => { s.m = ''; }); force = true; last.power = -1; }, 150);
+    rz = setTimeout(() => {
+      if (flying) return;
+      frame(); build(); settle();
+      pv.forEach((s) => { s.m = ''; }); force = true; last.power = -1;
+    }, 150);
   });
 
   // short arrival: the room lights come up (skipped for reduced motion)
