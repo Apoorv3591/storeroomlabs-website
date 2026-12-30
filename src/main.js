@@ -50,7 +50,7 @@ const CONTENT = {
   ],
   lintel: ['01 · TRANSLATION GUARD · ', 'OPEN', 'CLEARED'],
   sign: ['Storeroom', 'Labs'],
-  board: [['01', 'Ship small'], ['02', 'Sealed until it works'], ['03', "Built around Shopify's own tools"]],
+  board: [['01', 'Ship small'], ['02', 'Sealed until it works'], ['03', 'Built around the tools you already use']],
   desk: { name: 'Storeroom Labs', email: 'support@storeroomlabs.com', note: 'Replies come from a person' },
 };
 
